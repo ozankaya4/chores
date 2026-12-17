@@ -4,8 +4,7 @@ import {IconBell,IconArrowRight} from '@tabler/icons-react'
 import '@fontsource-variable/manrope'
 import './style.css'
 import {validDay} from '../schedule'
-import {api,today,worker,installed,iosBrowser} from './client'
-import {syncDevice} from './client'
+import {api,today,worker,installed,iosBrowser,syncDevice} from './client'
 import {Auth,Brand,Sheet,Settings,PushPanel,Install} from './account'
 import {Planner,Navigation} from './planner'
 import {Editor} from './editor'
@@ -27,12 +26,12 @@ function App() {
   const initial=useRef('')
   const version=useRef(0)
   const active=useRef(new Set())
+  const dateRef=useRef(now)
   function clear(){
     set(null); setDevice(undefined); open(''); tab('today'); initial.current=''
   }
   function notify(msg) {
     flash(msg)
-    clearTimeout(notify.timer)
   }
   useEffect(()=>{
     if(toast){const timer=setTimeout(()=>flash(''),2800);return ()=>clearTimeout(timer)}
@@ -53,7 +52,12 @@ function App() {
     function update(){
       if(document.hidden) return
       const current=today()
-      setNow(old=>{if(old!==current) select(d=>d===old?current:d); return current})
+      if (dateRef.current!==current) {
+        const prev=dateRef.current
+        dateRef.current=current
+        select(d=>d===prev?current:d)
+        setNow(current)
+      }
       refresh().catch(()=>{})
     }
     function jump({data}) {
@@ -65,7 +69,9 @@ function App() {
     document.addEventListener('visibilitychange',update)
     navigator.serviceWorker?.addEventListener('message',jump)
     worker.catch(()=>{})
-    const timer=setInterval(()=>{if(!document.hidden && !active.current.size) update()},60000)
+    const timer=setInterval(()=>{
+      if(!document.hidden && !active.current.size && document.querySelector('nav')) update()
+    },60000)
     refresh().catch(()=>set(old=>old===undefined?false:old))
     return ()=>{
       window.removeEventListener('signed-out',clear)
