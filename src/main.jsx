@@ -82,6 +82,9 @@ function App() {
     }
     function jump({ data }) {
       if (validDay(data?.day)) {
+        // The first foreground event after midnight must not replace a notification's date.
+        dateRef.current = today()
+        setNow(dateRef.current)
         select(data.day)
         focus(data.id)
         tab('today')
