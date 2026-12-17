@@ -53,7 +53,9 @@ export async function openStore(path, initialPassword) {
   const add=task=>run('INSERT INTO tasks(content) VALUES (?)',JSON.stringify(task)).lastInsertRowid
   function seed(day) {
     if (!get('seeded')) transaction(()=>{
-      defaults(day).forEach(add)
+      const ids=defaults(day).map(add)
+      set('shower',String(ids[1]))
+      set('shave',String(ids[2]))
       set('seeded','1')
     })
   }

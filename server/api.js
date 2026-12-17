@@ -68,7 +68,7 @@ export function createApp(store, push, origin) {
   })
   app.get('/api/state',(req,res)=>{
     if (get('first')==='1') return res.json({first:true})
-    res.json({tasks:tasks(),done:rows('SELECT * FROM done'),key:keys.publicKey,
+    res.json({tasks:tasks(),pair:[Number(get('shower')),Number(get('shave'))],done:rows('SELECT * FROM done'),key:keys.publicKey,
       devices:rows('SELECT endpoint,zone FROM devices WHERE session=?',req.sid)})
   })
   app.post('/api/task',(req,res)=>{
@@ -79,7 +79,17 @@ export function createApp(store, push, origin) {
     else {
       const prev=tasks().find(t=>t.id===id)
       if (!prev) return res.sendStatus(404)
-      run('UPDATE tasks SET content=? WHERE id=?',JSON.stringify(task),id)
+      transaction(()=>{
+        run('UPDATE tasks SET content=? WHERE id=?',JSON.stringify(task),id)
+        if (req.body.syncShave && id===Number(get('shower'))) {
+          const shave=tasks().find(t=>t.id===Number(get('shave')))
+          if (shave) {
+            const {start,kind,every,days,nth}=task
+            const next=cleanTask({...shave,start,kind,every,days,nth})
+            run('UPDATE tasks SET content=? WHERE id=?',JSON.stringify(next),shave.id)
+          }
+        }
+      })
       if (prev.time!==task.time) run('DELETE FROM deliveries WHERE task=?',id)
     }
     res.json({id})

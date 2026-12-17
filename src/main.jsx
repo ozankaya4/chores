@@ -127,7 +127,7 @@ function App() {
       {panel==='change'&&<Auth mode="change" refresh={refresh} close={()=>{close();notify('Şifre değiştirildi')}}/>}
       {panel==='install'&&<Install/>}
       {panel==='push'&&<PushPanel {...{device,data,refresh}}/>}
-      {['new','edit'].includes(panel)&&<Editor task={panel==='edit'?task:null} day={page==='list'?now:day} finish={async msg=>{await refresh();close();notify(msg)}}/>}
+      {['new','edit'].includes(panel)&&<Editor partner={panel==='edit'&&task.id===data.pair[0]?data.tasks.find(t=>t.id===data.pair[1]):null} task={panel==='edit'?task:null} day={page==='list'?now:day} finish={async msg=>{await refresh();close();notify(msg)}}/>}
     </Sheet>}
     {toast&&<div className="toast" role="status">{toast}</div>}
   </div>

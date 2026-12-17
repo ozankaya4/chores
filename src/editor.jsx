@@ -20,8 +20,9 @@ export function frequency(t) {
   }
   return base+' · '+(kind==='ordinal'?weeks[nth]+' '+days[t.days[0]]:Number(start.slice(-2))+'. gün')
 }
-export function Editor({task,day,finish}) {
+export function Editor({task,day,finish,partner}) {
   const [t,set]=useState(task||{title:'',icon:'Sparkles',start:day,time:'10:00',kind:'daily',every:1,days:[weekday(day)],nth:1,notify:true,repeat:30})
+  const [syncShave,sync]=useState(!!partner && ['start','kind','every','days','nth'].every(k=>String(task[k])===String(partner[k])))
   const [icons,expand]=useState(false)
   const [category,select]=useState('Ev')
   const [confirm,ask]=useState(false)
@@ -31,7 +32,7 @@ export function Editor({task,day,finish}) {
   async function save(remove=false) {
     wait(true)
     try {
-      await api(remove?'delete':'task',remove?{id:t.id}:t)
+      await api(remove?'delete':'task',remove?{id:t.id}:{...t,syncShave})
       await finish(remove?'İş silindi':task?'Değişiklikler kaydedildi':'İş eklendi')
     } catch(e) {warn(e.message); wait(false)}
   }
@@ -65,6 +66,7 @@ export function Editor({task,day,finish}) {
       <select aria-label="Gün" value={t.days[0]} onChange={e=>update({days:[+e.target.value]})}>{days.map((d,i)=><option key={d} value={i}>{d}</option>)}</select>
     </div>}
     <small>{frequency(t)}</small>
+    {partner&&<label className="switch">{partner.title} ile aynı günler<input type="checkbox" checked={syncShave} onChange={e=>sync(e.target.checked)}/></label>}
     <label className="switch">Bildirim<input type="checkbox" checked={t.notify} onChange={e=>update({notify:e.target.checked})}/></label>
     {t.notify&&<><label className="remind">Yapana kadar tekrarla<span className="number"><input type="number" inputMode="numeric" required min="0" max="1440" value={t.repeat} onChange={e=>update({repeat:e.target.value===''?'':Number(e.target.value)})}/>dk</span></label>
     <small>0 = tek bildirim. Tekrarlar gece yarısında durur.</small></>}
