@@ -1,6 +1,6 @@
 # Chores
 
-Türkçe, tek hesaplı günlük iş takibi. Günlük ve aylık takvim, işe özel tekrar aralıkları ve sunucudan Web Push bildirimleri içerir.
+Türkçe, çok kullanıcılı günlük iş takibi. Günlük ve aylık takvim, işe özel tekrar aralıkları ve sunucudan Web Push bildirimleri içerir.
 
 ## Telefonda kullanım
 
@@ -10,6 +10,18 @@ Türkçe, tek hesaplı günlük iş takibi. Günlük ve aylık takvim, işe öze
 4. İşin adına dokunarak ayarlarını, sağındaki daireye dokunarak o günkü durumunu değiştirin. Artı düğmesi yeni bir iş ekler.
 
 Her cihazın bildirim saat dilimi uygulama öne geldiğinde yenilenir. Sunucu her 30 saniyede bir kontrol yapar. Tekrar aralığını 0 yaparsanız yalnızca ilk bildirim gönderilir. Tekrarlar iş yapıldığında veya yerel günün sonunda durur. Çıkış o cihazın aboneliğini de kaldırır. Tamamlama için internet bağlantısı gerekir.
+
+## Günlük değişiklikler
+
+Bugün veya Takvim ekranında tekrarlayan bir işe dokunun. **Sadece bu gün** seçiliyken saati, bildirim durumunu ve tekrar aralığını değiştirin. **Bu günü atla** seçili günün bildirimlerini durdurur ve işi o günün toplamından çıkarır. Atlanan işin yanındaki **Geri al** ile son ayarlarını geri getirebilirsiniz.
+
+**Genel plana dön** seçili tarihin özel ayarlarını temizler. **Genel plan** sekmesi ve **Tüm işler** ekranı düzenli programı değiştirir. Tek güne özel ayarlar, iş o tarihte tekrarlanmaya devam ettiği sürece korunur.
+
+## Hesap açma
+
+Süper admin hesabıyla **Ayarlar → Kullanıcılar → Hesap aç** yolunu izleyin. Kullanıcı adını girin ve tek sefer gösterilen giriş bilgilerini kopyalayın. Kullanıcı kendi şifresini belirleyene kadar geçici şifreyi yenileyebilirsiniz. Yenileme önceki geçici şifreyi ve o hesaba ait oturumları iptal eder.
+
+Yeni hesaplar boş bir listeyle başlar. Her kullanıcının görevleri, bildirimleri ve takvimi kendisine aittir. Kullanıcılar ekranında yalnızca kullanıcı adı ve ilk giriş durumu listelenir.
 
 ## Yerel kurulum
 
@@ -23,7 +35,7 @@ printf '%s\n' "$INITIAL_PASSWORD"
 INITIAL_PASSWORD="$INITIAL_PASSWORD" npm start
 ```
 
-http://localhost:3000 üzerinde kullanıcı adı `ozan`. Sonraki açılışlarda `npm start` yeterlidir. SQLite veritabanı, oturumlar ve VAPID anahtarları `data/chores.sqlite` içinde saklanır. Bu dosyayı gizli tutun ve SQLite uyumlu bir yöntemle yedekleyin.
+http://localhost:3000 üzerinde süper admin kullanıcı adı `ozan`. Sonraki açılışlarda `npm start` yeterlidir. SQLite veritabanı, oturumlar ve VAPID anahtarları `data/chores.sqlite` içinde saklanır. Bu dosyayı gizli tutun ve SQLite uyumlu bir yöntemle yedekleyin.
 
 ## Test
 
