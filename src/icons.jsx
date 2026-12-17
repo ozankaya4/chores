@@ -114,30 +114,177 @@ import {
   IconHeartHandshake as HeartHandshake,
   IconGift as Gift,
   IconLuggage as Luggage,
-  IconBabyCarriage as BabyCarriage
+  IconBabyCarriage as BabyCarriage,
 } from '@tabler/icons-react'
 
 export const groups = {
-  "Ev": "Spray Mop VacuumCleaner BucketDroplet WashMachine Towel Bed Pillow Sofa Armchair Hanger Shirt Ironing WashDryHang Basket Trash Recycle Window Door Home Key Lamp AirConditioning Paint Brush Tools Box Packages Stairs Wind ToiletPaper",
-  "Bakım": "Dental Toothbrush Shower Bath Razor RazorElectric Bottle Perfume FaceMask HandFinger WashHand Scissors Sparkles Droplet Sun Cream Eyeglass HeartRateMonitor Pill FirstAidKit Thermometer Heart Stethoscope",
-  "Mutfak": "Dish ToolsKitchen2 Cooker Fridge Microwave Coffee Mug Glass DropletHalf BowlSpoon Soup Salad EggFried Bread Pizza Meat Fish Apple ShoppingCart ShoppingBag Milk ChefHat",
-  "Diğer": "Plant Plant2 Flower GardenCart Leaf Dog Cat Paw DogBowl FishBone Car Bike Run Walk Yoga Barbell BallFootball Pool Moon Alarm Clock Calendar Star Book Pencil Notebook Headphones DeviceMobile DeviceLaptop Mail Phone CreditCard Receipt Tax Wallet Coins Plug BatteryCharging Wifi Bell Checks HeartHandshake Gift Luggage BabyCarriage"
+  Ev: 'Spray Mop VacuumCleaner BucketDroplet WashMachine Towel Bed Pillow Sofa Armchair Hanger Shirt Ironing WashDryHang Basket Trash Recycle Window Door Home Key Lamp AirConditioning Paint Brush Tools Box Packages Stairs Wind ToiletPaper',
+  Bakım:
+    'Dental Toothbrush Shower Bath Razor RazorElectric Bottle Perfume FaceMask HandFinger WashHand Scissors Sparkles Droplet Sun Cream Eyeglass HeartRateMonitor Pill FirstAidKit Thermometer Heart Stethoscope',
+  Mutfak:
+    'Dish ToolsKitchen2 Cooker Fridge Microwave Coffee Mug Glass DropletHalf BowlSpoon Soup Salad EggFried Bread Pizza Meat Fish Apple ShoppingCart ShoppingBag Milk ChefHat',
+  Diğer:
+    'Plant Plant2 Flower GardenCart Leaf Dog Cat Paw DogBowl FishBone Car Bike Run Walk Yoga Barbell BallFootball Pool Moon Alarm Clock Calendar Star Book Pencil Notebook Headphones DeviceMobile DeviceLaptop Mail Phone CreditCard Receipt Tax Wallet Coins Plug BatteryCharging Wifi Bell Checks HeartHandshake Gift Luggage BabyCarriage',
 }
-const icons={Spray,VacuumCleaner,BucketDroplet,WashMachine,Bed,Pillow,Sofa,Armchair,Hanger,Shirt,Ironing,WashDryHang,Basket,Trash,Recycle,Window,Door,Home,Key,Lamp,AirConditioning,Paint,Brush,Tools,Box,Packages,Stairs,Wind,ToiletPaper,Dental,Bath,Razor,RazorElectric,Bottle,Perfume,FaceMask,HandFinger,WashHand,Scissors,Sparkles,Droplet,Sun,Eyeglass,HeartRateMonitor,Pill,FirstAidKit,Thermometer,Heart,Stethoscope,ToolsKitchen2,Cooker,Fridge,Microwave,Coffee,Mug,Glass,DropletHalf,BowlSpoon,Soup,Salad,EggFried,Bread,Pizza,Meat,Fish,Apple,ShoppingCart,ShoppingBag,Milk,ChefHat,Plant,Plant2,Flower,GardenCart,Leaf,Dog,Cat,Paw,DogBowl,FishBone,Car,Bike,Run,Walk,Yoga,Barbell,BallFootball,Pool,Moon,Alarm,Clock,Calendar,Star,Book,Pencil,Notebook,Headphones,DeviceMobile,DeviceLaptop,Mail,Phone,CreditCard,Receipt,Tax,Wallet,Coins,Plug,BatteryCharging,Wifi,Bell,Checks,HeartHandshake,Gift,Luggage,BabyCarriage}
-const custom={
-  "Mop": "M16 2 11 15m-4-1 10 3 1 5-15-4 4-4Zm2 2-1 3m5-2-1 3",
-  "Towel": "M2 5h20M5 5h11a2 2 0 0 1 2 2v14H5V5Zm13 11h3V8a3 3 0 0 0-3-3M5 17h13",
-  "Toothbrush": "M4 8h15a2 2 0 0 1 0 4H9l-4 4H3v-5q0-3 1-3Zm9 0V4m3 4V4m3 4V4M3 16v4h2v-4",
-  "Shower": "M4 21V7a4 4 0 0 1 8 0m-4 4a5 4 0 0 1 10 0H8Zm1 3-1 2m5-2v2m4-2 1 2M7 19l-.5 1m6.5-1v1m6-1 .5 1",
-  "Cream": "M4 9h16v3H4zM5 12v7h14v-7M9 16h6M8 6q1-3 4-3 0 2 4 3",
-  "Dish": "M2 14h20l-4 6H6zM5 11a7 7 0 0 1 14 0M9 11a3 3 0 0 1 6 0M19 3h3m-1.5-1.5v3"
+const icons = {
+  Spray,
+  VacuumCleaner,
+  BucketDroplet,
+  WashMachine,
+  Bed,
+  Pillow,
+  Sofa,
+  Armchair,
+  Hanger,
+  Shirt,
+  Ironing,
+  WashDryHang,
+  Basket,
+  Trash,
+  Recycle,
+  Window,
+  Door,
+  Home,
+  Key,
+  Lamp,
+  AirConditioning,
+  Paint,
+  Brush,
+  Tools,
+  Box,
+  Packages,
+  Stairs,
+  Wind,
+  ToiletPaper,
+  Dental,
+  Bath,
+  Razor,
+  RazorElectric,
+  Bottle,
+  Perfume,
+  FaceMask,
+  HandFinger,
+  WashHand,
+  Scissors,
+  Sparkles,
+  Droplet,
+  Sun,
+  Eyeglass,
+  HeartRateMonitor,
+  Pill,
+  FirstAidKit,
+  Thermometer,
+  Heart,
+  Stethoscope,
+  ToolsKitchen2,
+  Cooker,
+  Fridge,
+  Microwave,
+  Coffee,
+  Mug,
+  Glass,
+  DropletHalf,
+  BowlSpoon,
+  Soup,
+  Salad,
+  EggFried,
+  Bread,
+  Pizza,
+  Meat,
+  Fish,
+  Apple,
+  ShoppingCart,
+  ShoppingBag,
+  Milk,
+  ChefHat,
+  Plant,
+  Plant2,
+  Flower,
+  GardenCart,
+  Leaf,
+  Dog,
+  Cat,
+  Paw,
+  DogBowl,
+  FishBone,
+  Car,
+  Bike,
+  Run,
+  Walk,
+  Yoga,
+  Barbell,
+  BallFootball,
+  Pool,
+  Moon,
+  Alarm,
+  Clock,
+  Calendar,
+  Star,
+  Book,
+  Pencil,
+  Notebook,
+  Headphones,
+  DeviceMobile,
+  DeviceLaptop,
+  Mail,
+  Phone,
+  CreditCard,
+  Receipt,
+  Tax,
+  Wallet,
+  Coins,
+  Plug,
+  BatteryCharging,
+  Wifi,
+  Bell,
+  Checks,
+  HeartHandshake,
+  Gift,
+  Luggage,
+  BabyCarriage,
 }
-const colors={
-  Dental:0,Toothbrush:0,Shower:1,Razor:2,WashMachine:1,Sofa:3,VacuumCleaner:4,Towel:5,Spray:0,Bed:2,Mop:1
+const custom = {
+  Mop: 'M16 2 11 15m-4-1 10 3 1 5-15-4 4-4Zm2 2-1 3m5-2-1 3',
+  Towel: 'M2 5h20M5 5h11a2 2 0 0 1 2 2v14H5V5Zm13 11h3V8a3 3 0 0 0-3-3M5 17h13',
+  Toothbrush: 'M4 8h15a2 2 0 0 1 0 4H9l-4 4H3v-5q0-3 1-3Zm9 0V4m3 4V4m3 4V4M3 16v4h2v-4',
+  Shower:
+    'M4 21V7a4 4 0 0 1 8 0m-4 4a5 4 0 0 1 10 0H8Zm1 3-1 2m5-2v2m4-2 1 2M7 19l-.5 1m6.5-1v1m6-1 .5 1',
+  Cream: 'M4 9h16v3H4zM5 12v7h14v-7M9 16h6M8 6q1-3 4-3 0 2 4 3',
+  Dish: 'M2 14h20l-4 6H6zM5 11a7 7 0 0 1 14 0M9 11a3 3 0 0 1 6 0M19 3h3m-1.5-1.5v3',
 }
-export function Tile({name,size=25}) {
-  const Icon=Object.hasOwn(icons,name)?icons[name]:Checks
-  return <span className={'tile tone'+(colors[name]??name.charCodeAt(0)%6)}>
-    {Object.hasOwn(custom,name)?<svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d={custom[name]}/></svg>:<Icon size={size} stroke={1.8}/>}
-  </span>
+const colors = {
+  Dental: 0,
+  Toothbrush: 0,
+  Shower: 1,
+  Razor: 2,
+  WashMachine: 1,
+  Sofa: 3,
+  VacuumCleaner: 4,
+  Towel: 5,
+  Spray: 0,
+  Bed: 2,
+  Mop: 1,
+}
+export function Tile({ name, size = 25 }) {
+  const Icon = Object.hasOwn(icons, name) ? icons[name] : Checks
+  return (
+    <span className={'tile tone' + (colors[name] ?? name.charCodeAt(0) % 6)}>
+      {Object.hasOwn(custom, name) ? (
+        <svg
+          width={size}
+          height={size}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          viewBox="0 0 24 24"
+        >
+          <path d={custom[name]} />
+        </svg>
+      ) : (
+        <Icon size={size} stroke={1.8} />
+      )}
+    </span>
+  )
 }
