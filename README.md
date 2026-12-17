@@ -9,7 +9,13 @@ Türkçe, çok kullanıcılı günlük iş takibi. Günlük ve aylık takvim, i�
 3. Zil simgesine dokunun, bildirimlere izin verin ve deneme bildirimi gönderin.
 4. İşin adına dokunarak ayarlarını, sağındaki daireye dokunarak o günkü durumunu değiştirin. Artı düğmesi yeni bir iş ekler.
 
-Her cihazın bildirim saat dilimi uygulama öne geldiğinde yenilenir. Sunucu her 30 saniyede bir kontrol yapar. Tekrar aralığını 0 yaparsanız yalnızca ilk bildirim gönderilir. Tekrarlar iş yapıldığında veya yerel günün sonunda durur. Çıkış o cihazın aboneliğini de kaldırır. Tamamlama için internet bağlantısı gerekir.
+Her cihazın bildirim saat dilimi uygulama öne geldiğinde yenilenir. Sunucu her 30 saniyede bir kontrol yapar. Tekrar aralığını 0 yaparsanız yalnızca ilk bildirim gönderilir. Çıkış o cihazın aboneliğini de kaldırır. Tamamlama için internet bağlantısı gerekir.
+
+## Gece hatırlatmaları
+
+**Ayarlar → Gece yarısında bildirimleri durdur** başlangıçta açıktır. Bu ayar hesabınızdaki tüm cihazlar için geçerlidir. Her cihaz kendi yerel saatini kullanır.
+
+Seçeneği kapatırsanız gün içinde başlamış hatırlatmalar, işi tamamlayana, atlayana veya aynı işin bir sonraki zamanı gelene kadar devam eder. Örneğin 23.57'de gelen bir bildirimin tekrar aralığı 10 dakikaysa sonraki bildirim 00.07'de gelir. Bildirime dokunduğunuzda işin ait olduğu tarih açılır.
 
 ## Günlük değişiklikler
 
