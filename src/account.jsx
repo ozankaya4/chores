@@ -77,6 +77,15 @@ function Password({ label, name, create = false }) {
     </label>
   )
 }
+const requestEmail = 'hikmetozankaya@gmail.com'
+const requestLink =
+  'mailto:' +
+  requestEmail +
+  '?subject=' +
+  encodeURIComponent('Chores hesap talebi') +
+  '&body=' +
+  encodeURIComponent('Merhaba,\n\nchores.ozankaya.net için hesap açabilir misiniz?\n\nTeşekkürler.')
+
 export function Auth({ mode, refresh, close, username, initial = '' }) {
   const [error, set] = useState('')
   const [busy, working] = useState(false)
@@ -138,6 +147,11 @@ export function Auth({ mode, refresh, close, username, initial = '' }) {
         <div className="inner">
           <h1>{login ? 'Hoş geldin' : 'Yeni şifreni belirle'}</h1>
           {form}
+          {login && (
+            <p className="accountRequest">
+              Hesap talebi için <a href={requestLink}>{requestEmail}</a>
+            </p>
+          )}
         </div>
       </div>
     </div>
