@@ -188,3 +188,19 @@ test('an infrequent job keeps repeating until the cutoff is restored', async () 
   assert.equal(sent.length, 2)
   store.db.close()
 })
+
+test('skipping yesterday after midnight stops its repeats without changing today', async () => {
+  const { store, id } = await setup()
+  store.run('UPDATE accounts SET stop_at_midnight=0 WHERE id=1')
+  const sent = []
+  const push = notifier(store, 'https://example.org', async (sub, body) =>
+    sent.push(JSON.parse(body).day),
+  )
+  await push.tick(new Date('2026-12-17T19:30:00Z'))
+  await push.tick(new Date('2026-12-17T21:00:00Z'))
+  store.setOverride(store.tasks(1)[0], '2026-12-17', { skipped: true })
+  await push.tick(new Date('2026-12-17T21:15:00Z'))
+  await push.tick(new Date('2026-12-18T19:30:00Z'))
+  assert.deepEqual(sent, ['2026-12-17', '2026-12-17', '2026-12-18'])
+  store.db.close()
+})
