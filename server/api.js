@@ -111,12 +111,35 @@ export function createApp(store, push, origin) {
     res.json({
       username,
       admin: !!admin,
+      stopAtMidnight: !!req.user.stop_at_midnight,
       tasks: tasks(id),
       pair: admin ? [Number(get('shower')), Number(get('shave'))] : [],
       done: rows('SELECT * FROM done WHERE task IN (SELECT id FROM tasks WHERE owner=?)', id),
       key: keys.publicKey,
       devices: rows('SELECT endpoint,zone FROM devices WHERE session=?', req.sid),
     })
+  })
+  app.post('/api/preferences', (req, res) => {
+    const { stopAtMidnight } = req.body
+    if (typeof stopAtMidnight !== 'boolean') return res.sendStatus(400)
+    const owner = req.user.id
+    if (stopAtMidnight !== !!req.user.stop_at_midnight) {
+      transaction(() => {
+        run('UPDATE accounts SET stop_at_midnight=? WHERE id=?', Number(stopAtMidnight), owner)
+        // Start with today's alerts on each device. Never revive an old batch on opt-in.
+        for (const device of rows(
+          'SELECT endpoint,zone FROM devices JOIN sessions ON devices.session=sessions.id WHERE owner=?',
+          owner,
+        )) {
+          run(
+            'DELETE FROM deliveries WHERE endpoint=? AND day<?',
+            device.endpoint,
+            localTime(device.zone).day,
+          )
+        }
+      })
+    }
+    res.json({ stopAtMidnight })
   })
   app.use('/api/admin', (req, res, next) => {
     if (!req.user.admin) return res.sendStatus(403)
