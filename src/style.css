@@ -97,3 +97,63 @@ nav button{height:100%;flex-direction:column;font-size:11px;color:#6d8077;gap:5p
 nav button[aria-current]{color:var(--green);font-weight:850}
 nav button[aria-current] svg{stroke-width:2.35}
 .add{background:var(--green);color:white;width:56px;height:56px;justify-self:center;border-radius:20px;box-shadow:0 5px 12px #12675324}
+body:has(dialog[open]){overflow:hidden}
+dialog{border:0;border-radius:27px 27px 0 0;margin:auto auto 0;max-height:calc(100dvh - env(safe-area-inset-top) - 14px);width:min(100%,500px);max-width:100%;color:inherit;padding:0;overscroll-behavior:contain}
+dialog::backdrop{background:#0b271f66;backdrop-filter:blur(3px)}
+dialog section{padding:0 21px calc(24px + env(safe-area-inset-bottom))}
+dialog header{padding:18px 0;position:sticky;top:0;background:white;z-index:1}
+dialog p{overflow-wrap:anywhere}
+dialog .round{background:#f4f6f3;border:none;box-shadow:none}
+.menu{min-height:48px;justify-content:flex-start;gap:13px}
+.menu svg+svg{margin-left:auto;width:19px;color:var(--muted)}
+.menu:has(svg:last-child:not(:only-child)) svg:last-child{margin-left:auto;width:18px}
+.stack:has(.menu){gap:7px}
+.status{color:var(--green)}
+.nameRow,.pair,.segments,.symbol,.number,.remind,.switch{display:flex;align-items:center;gap:10px}
+.nameRow input{flex:1}
+.symbol{gap:2px}
+.pair>*{flex:1;min-width:0}
+.pair input{padding:10px;font-size:16px}
+.number{color:var(--muted);position:relative;display:flex}
+.number input{padding-right:56px;color:#183831}
+.number{justify-content:flex-end;padding-right:14px;height:50px;font-size:14px}
+.number input{position:absolute;inset:0;background:transparent}
+.symbols{display:grid;grid-template-columns:repeat(auto-fill,minmax(45px,1fr));gap:7px;max-height:195px;overflow-y:auto;margin-top:12px}
+.symbols .tile{width:44px;height:44px;border-radius:14px}
+.symbols button[aria-pressed=true] .tile{border:2px solid}
+.segments{gap:5px}
+.segments button,.days button{border-radius:12px;background:#f4f6f3;font-size:13px;flex:1;height:40px}
+.days button{font-size:12px}
+.remind,.switch{flex-direction:row;justify-content:space-between}
+.switch{border-top:1px solid var(--line);padding-top:16px}
+.switch input{background:#dae2dd;width:48px;height:29px;border-radius:20px;padding:3px;border:none;cursor:pointer}
+.switch input:before{content:'';display:block;width:23px;height:23px;border-radius:50%;background:white;transition:transform .15s}
+.switch input:checked{background:var(--green)}
+.switch input:checked:before{transform:translateX(19px)}
+.remind .number{width:106px}
+.remind input{padding-right:39px}
+form small{margin-top:-8px}
+.remove{background:#b33d30}
+.toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#163c31;color:white;padding:12px 18px;font-size:14px;border-radius:15px;width:max-content;max-width:92vw}
+@media(min-width:600px){
+  dialog{margin:auto;border-radius:26px;max-height:90dvh}
+  .app{padding-top:18px}
+  .hero{height:191px;padding:27px;background-size:auto 98%}
+  .hero h1{font-size:38px}
+  .hero b,.hero p{font-size:15px}
+  .week{gap:12px}
+  .calendar button{height:50px}
+  nav{max-width:610px;border:1px solid var(--line);border-radius:24px;margin:auto;bottom:12px;box-shadow:0 8px 32px #1e433518}
+}
+@media(max-width:370px){
+  .app{padding-left:12px;padding-right:12px}
+  .hero{padding:17px;height:155px;background-size:67% auto}
+  .hero h1{font-size:26px}
+  .hero b,.hero p{font-size:12px}
+  .banner{background-size:auto 78%;padding:22px}
+  .inner{padding:22px}
+  dialog section{padding-left:14px;padding-right:14px}
+  .details{gap:10px;padding-left:10px}
+  .details strong{font-size:15px}
+  .tick{width:50px}
+}
