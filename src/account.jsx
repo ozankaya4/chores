@@ -159,18 +159,20 @@ export function Auth({ mode, refresh, close, username, initial = '' }) {
 }
 
 export function Settings({ open, logout, username, admin, stopAtMidnight, refresh }) {
-  const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState(null)
+  const checked = pending ?? stopAtMidnight
   const [error, setError] = useState('')
   async function changeCutoff(event) {
-    setSaving(true)
+    const next = event.target.checked
+    setPending(next)
     setError('')
     try {
-      await api('preferences', { stopAtMidnight: event.target.checked })
+      await api('preferences', { stopAtMidnight: next })
       await refresh()
     } catch {
       setError('Ayar güncellenemedi. Bağlantını kontrol et.')
     } finally {
-      setSaving(false)
+      setPending(null)
     }
   }
   return (
@@ -196,14 +198,14 @@ export function Settings({ open, logout, username, admin, stopAtMidnight, refres
           Gece yarısında bildirimleri durdur
           <input
             type="checkbox"
-            checked={stopAtMidnight}
-            disabled={saving}
+            checked={checked}
+            disabled={pending !== null}
             onChange={changeCutoff}
             aria-describedby="midnight-info"
           />
         </label>
         <small id="midnight-info" role="status">
-          {stopAtMidnight
+          {checked
             ? 'Tekrarlar her cihazda yerel saatle 00.00’da durur.'
             : 'İşi tamamlayana veya bir sonraki zamanı gelene kadar hatırlatmalar sürer.'}
         </small>

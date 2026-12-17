@@ -99,7 +99,7 @@ try {
   await click('Ayarlar')
   const midnight = p.getByRole('checkbox', { name: 'Gece yarısında bildirimleri durdur' })
   assert(await midnight.isChecked())
-  await midnight.uncheck()
+  await Promise.all([p.waitForResponse('**/api/preferences'), midnight.uncheck()])
   await p.getByText(/bir sonraki zamanı gelene kadar/).waitFor()
   await fit()
   await p.reload()
