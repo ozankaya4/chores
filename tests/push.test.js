@@ -67,3 +67,59 @@ test('expired devices are dropped and no repeat is sent past midnight', async ()
   assert.equal(store.rows('SELECT * FROM devices').length, 0)
   store.db.close()
 })
+
+test('device ownership, custom times, repeats, mute, skip and the next normal day', async () => {
+  const { store, id } = await setup()
+  const second = 'https://web.push.apple.com/second'
+  store.run("INSERT INTO accounts(username,password,first) VALUES ('guest','unused',0)")
+  store.run("INSERT INTO sessions(id,owner) VALUES ('guest-session',2)")
+  store.run(
+    "INSERT INTO devices VALUES (?, 'guest-session', 'Europe/Istanbul', ?)",
+    second,
+    JSON.stringify({ ...subscription, endpoint: second }),
+  )
+  const other = store.add(2, defaults('2026-12-17')[0])
+  const inbox = []
+  const push = notifier(store, 'https://example.org', async (sub, body) =>
+    inbox.push([sub.endpoint, JSON.parse(body).id]),
+  )
+  const tick = (time) => push.tick(new Date('2026-12-' + time + ':00Z'))
+  const task = store.tasks(1)[0]
+  store.setOverride(task, '2026-12-17', { time: '23:00', repeat: 10 })
+  store.setOverride(task, '2026-12-18', { skipped: true })
+  store.setOverride(task, '2026-12-19', { notify: false })
+  await tick('17T19:30')
+  assert.deepEqual(inbox, [[second, other]])
+  store.run("DELETE FROM sessions WHERE id='guest-session'")
+  await tick('17T20:00')
+  await tick('17T20:09')
+  assert.equal(inbox.length, 2)
+  await tick('17T20:10')
+  await tick('18T19:30')
+  await tick('19T19:30')
+  assert.deepEqual(inbox.slice(1), [
+    [endpoint, id],
+    [endpoint, id],
+  ])
+  await tick('20T19:30')
+  assert.equal(inbox.length, 4)
+  store.db.close()
+})
+
+test('rescheduling a one-shot alert clears only that date delivery', async () => {
+  const { store, id } = await setup()
+  const sent = []
+  const push = notifier(store, 'https://example.org', async (sub, body) =>
+    sent.push(JSON.parse(body).body),
+  )
+  await push.tick(new Date('2026-12-17T19:30:00Z'))
+  store.setOverride(store.tasks(1)[0], '2026-12-17', { time: '22:40', repeat: 0 })
+  await push.tick(new Date('2026-12-17T19:39:00Z'))
+  assert.equal(sent.length, 1)
+  await push.tick(new Date('2026-12-17T19:40:00Z'))
+  assert.match(sent[1], /22:40/)
+  store.updateTask(store.tasks(1)[0], { ...defaults('2026-12-17')[0], time: '20:00' })
+  await push.tick(new Date('2026-12-17T20:00:00Z'))
+  assert.equal(sent.length, 2)
+  store.db.close()
+})
