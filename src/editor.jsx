@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { IconChevronDown, IconTrash, IconCheck } from '@tabler/icons-react'
-import { weekday } from '../schedule'
+import { IconChevronDown, IconTrash, IconCheck, IconCalendarOff, IconRestore } from '@tabler/icons-react'
+import { weekday, dateOf, occurrence } from '../schedule'
 import { Tile, groups } from './icons'
 import { api } from './client'
 
@@ -33,7 +33,97 @@ export function frequency(t) {
     (kind === 'ordinal' ? weeks[nth] + ' ' + days[t.days[0]] : Number(start.slice(-2)) + '. gün')
   )
 }
-export function Editor({ task, day, finish, partner }) {
+export function Editor(props) {
+  const { task, day, dated, finish } = props
+  const canChoose = dated && task && task.kind !== 'once'
+  const [single, choose] = useState(!!canChoose)
+  return (
+    <>
+      {canChoose && (
+        <div className="segments scope">
+          <button aria-pressed={single} onClick={() => choose(true)}>
+            Sadece bu gün
+          </button>
+          <button aria-pressed={!single} onClick={() => choose(false)}>
+            Genel plan
+          </button>
+        </div>
+      )}
+      {single ? <DayEditor task={task} day={day} finish={finish} /> : <RuleEditor {...props} />}
+    </>
+  )
+}
+
+function DayEditor({ task, day, finish }) {
+  const [t, set] = useState(() => occurrence(task, day))
+  const [busy, wait] = useState(false)
+  const [error, warn] = useState('')
+  const update = (patch) => set({ ...t, ...patch })
+  const date = dateOf(day).toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    weekday: 'long',
+    timeZone: 'UTC',
+  })
+  async function save(action) {
+    wait(true)
+    try {
+      const { id, time, notify, repeat } = t
+      await api('occurrence', { id, day, action, time, notify, repeat })
+      await finish(
+        { reset: 'Genel plana dönüldü', skip: 'Bu gün atlandı', save: 'Sadece bu gün değiştirildi' }[
+          action
+        ],
+      )
+    } catch (e) {
+      warn(e.message)
+      wait(false)
+    }
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        save('save')
+      }}
+    >
+      <div className="dayHeading">
+        <Tile name={t.icon} />
+        <div>
+          <strong>{t.title}</strong>
+          <small>{date}</small>
+        </div>
+      </div>
+      <label>
+        Saat
+        <input type="time" required value={t.time} onChange={(e) => update({ time: e.target.value })} />
+      </label>
+      <small>
+        Genel plan · {frequency(task)} · {task.time}
+      </small>
+      <Reminder t={t} update={update} />
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>
+        <IconCheck size={20} />
+        Kaydet
+      </button>
+      <div className="dayActions">
+        {task.overrides?.[day] && (
+          <button className="quiet" disabled={busy} type="button" onClick={() => save('reset')}>
+            <IconRestore size={18} />
+            Genel plana dön
+          </button>
+        )}
+        <button className="quiet danger" disabled={busy} type="button" onClick={() => save('skip')}>
+          <IconCalendarOff size={18} />
+          Bu günü atla
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function RuleEditor({ task, day, finish, partner }) {
   const [t, set] = useState(
     task || {
       title: '',
@@ -223,6 +313,25 @@ export function Editor({ task, day, finish, partner }) {
           <input type="checkbox" checked={syncShave} onChange={(e) => sync(e.target.checked)} />
         </label>
       )}
+      <Reminder t={t} update={update} />
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={busy || !t.title.trim()}>
+        <IconCheck size={21} />
+        {task ? 'Kaydet' : 'İş ekle'}
+      </button>
+      {task && (
+        <button className="quiet danger" type="button" onClick={() => ask(true)}>
+          <IconTrash size={19} />
+          İşi sil
+        </button>
+      )}
+    </form>
+  )
+}
+
+function Reminder({ t, update }) {
+  return (
+    <>
       <label className="switch">
         Bildirim
         <input
@@ -251,17 +360,6 @@ export function Editor({ task, day, finish, partner }) {
           <small>0 = tek bildirim. Tekrarlar gece yarısında durur.</small>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy || !t.title.trim()}>
-        <IconCheck size={21} />
-        {task ? 'Kaydet' : 'İş ekle'}
-      </button>
-      {task && (
-        <button className="quiet danger" type="button" onClick={() => ask(true)}>
-          <IconTrash size={19} />
-          İşi sil
-        </button>
-      )}
-    </form>
+    </>
   )
 }
