@@ -28,12 +28,10 @@ export function createApp(store, push, origin) {
   },express.json({limit:'12kb'}))
   app.post('/api/login',limit,async(req,res)=>{
     const {username,password,zone}=req.body
-    let day
-    try {day=localTime(zone).day} catch {return res.sendStatus(400)}
+    try {localTime(zone)} catch {return res.sendStatus(400)}
     const hash=get('password')
     if (typeof password!=='string' || password.length>256 ||
       !await matches(password,hash) || username!=='ozan' || hash!==get('password')) return res.sendStatus(401)
-    seed(day)
     const value=token()
     run('INSERT INTO sessions VALUES (?)',digest(value))
     renew(res,value)
@@ -52,12 +50,15 @@ export function createApp(store, push, origin) {
     res.clearCookie(cookie,options).json({ok:true})
   })
   app.post('/api/password',limit,async(req,res)=>{
-    const {current,password}=req.body
+    const {current,password,zone}=req.body
+    let day
+    try {day=localTime(zone).day} catch {return res.sendStatus(400)}
     const hash=get('password')
     if (typeof current!=='string'||typeof password!=='string'||password.length<10 ||
       password.length>256 || current===password || !await matches(current,hash)) return res.sendStatus(400)
     const updated=await encode(password)
     if (hash!==get('password')) return res.sendStatus(409)
+    if (get('first')==='1') seed(day)
     transaction(()=>{
       set('password',updated)
       set('first','0')
