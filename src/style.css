@@ -32,7 +32,7 @@ label{display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:750;
 .gate{display:grid;place-items:center;min-height:100svh;padding:calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
 .login{width:min(100%,410px);background:white;border:1px solid var(--line);border-radius:30px;overflow:hidden;box-shadow:0 16px 65px #284c3910}
 .banner,.hero{background:#dff0e7 url('/landscape.svg') no-repeat right bottom}
-.banner{height:167px;background-size:auto 94%;padding:26px}
+.banner{height:167px;background-size:min(76%,294px) auto;padding:24px}
 .brand{display:flex;gap:10px;align-items:center;font-size:26px;color:#124937}
 .inner{padding:28px}
 .login h1{margin-bottom:24px;font-size:26px}
@@ -46,7 +46,7 @@ header{justify-content:space-between}
 .round i{position:absolute;top:9px;right:10px;width:9px;height:9px;background:#f48850;border-radius:50%;border:1.5px solid white}
 .app{max-width:640px;margin:auto;padding:env(safe-area-inset-top) 18px calc(112px + env(safe-area-inset-bottom))}
 .top{height:82px}
-.hero{border-radius:25px;padding:20px 22px;height:166px;display:flex;align-items:flex-start;flex-direction:column;background-size:min(72%,310px) auto;background-color:#dcefe5}
+.hero{border-radius:25px;padding:20px 22px;height:166px;display:flex;align-items:flex-start;flex-direction:column;background-size:min(67%,310px) auto;background-color:#dcefe5}
 .hero p{color:#376854;font-weight:700;font-size:13px}
 .hero h1{font-size:32px;margin-top:1px;color:#124d3e}
 .hero b{font-size:13px;color:#225742;font-weight:750}
@@ -147,10 +147,10 @@ form small{margin-top:-8px}
 }
 @media(max-width:370px){
   .app{padding-left:12px;padding-right:12px}
-  .hero{padding:17px;height:155px;background-size:67% auto}
+  .hero{padding:16px;height:152px;background-size:64% auto}
   .hero h1{font-size:26px}
   .hero b,.hero p{font-size:12px}
-  .banner{background-size:auto 78%;padding:22px}
+  .banner{background-size:77% auto;padding:19px}
   .inner{padding:22px}
   dialog section{padding-left:14px;padding-right:14px}
   .details{gap:10px;padding-left:10px}

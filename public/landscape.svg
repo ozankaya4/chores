@@ -12,7 +12,7 @@
   <g stroke="#ffb64c" stroke-width="3.5" stroke-linecap="round"><path d="M189 19v-8m-25 14-5-8m-13 22-9-5m-1 26-10-1m87-34 4-8m15 24 8-6"/></g>
   <path d="M80 76h87c-3-9-11-11-20-10-7-22-34-18-37 0-16-5-25 2-30 10M266 44h82q-5-13-20-9c-3-24-33-26-38-5q-15-3-24 14" fill="#fffdf1"/>
   <use href="#bird" x="82" y="45"/><use href="#bird" transform="translate(107 32) scale(.7)"/>
-  <path d="M15 166Q104 82 171 93T360 60V188H15" fill="#aad6b0"/>
+  <path d="M0 188Q104 82 171 93T360 60V188H15" fill="#aad6b0"/>
   <path d="M37 188Q136 97 360 90V188" fill="#80bf97"/>
   <use href="#fir" transform="translate(166 137) scale(.74)" color="#418b71"/>
   <use href="#fir" transform="translate(187 129) scale(.94)" color="#2d765f"/>
