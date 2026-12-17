@@ -1,11 +1,15 @@
 import express from 'express'
-import { cleanTask, localTime, occurs, validDay } from '../schedule.js'
+import { cleanTask, localTime, occurrence, validDay, dayChanges } from '../schedule.js'
 import { matches, encode, token, digest } from './store.js'
 import { validSubscription } from './push.js'
 
+function usernameOf(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : ''
+}
+
 export function createApp(store, push, origin) {
   const app = express()
-  const { get, set, run, rows, tasks, seed, keys, transaction, add } = store
+  const { get, account, run, rows, tasks, seed, keys, transaction, add, updateTask, setOverride } = store
   app.disable('x-powered-by')
   const secure = origin.startsWith('https:')
   const cookie = secure ? '__Host-chores' : 'chores'
@@ -20,7 +24,7 @@ export function createApp(store, push, origin) {
     if (++attempts.get(key).n > 12) return res.status(429).end()
     next()
   }
-  app.get('/health', (_, res) => res.json({ ok: get('password') != null }))
+  app.get('/health', (_, res) => res.json({ ok: !!account('ozan') }))
   app.use(
     '/api',
     (req, res, next) => {
@@ -38,17 +42,18 @@ export function createApp(store, push, origin) {
     } catch {
       return res.sendStatus(400)
     }
-    const hash = get('password')
+    const user = account(usernameOf(username))
+    const hash = user?.password ?? account('ozan').password
     if (
       typeof password !== 'string' ||
       password.length > 256 ||
       !(await matches(password, hash)) ||
-      username !== 'ozan' ||
-      hash !== get('password')
+      !user ||
+      hash !== account(user.username)?.password
     )
       return res.sendStatus(401)
     const value = token()
-    run('INSERT INTO sessions VALUES (?)', digest(value))
+    run('INSERT INTO sessions(id,owner) VALUES (?,?)', digest(value), user.id)
     renew(res, value)
     res.json({ ok: true })
   })
@@ -57,11 +62,15 @@ export function createApp(store, push, origin) {
       ?.split(/;\s*/)
       .find((s) => s.startsWith(cookie + '='))
       ?.slice(cookie.length + 1)
-    if (!raw || !rows('SELECT 1 FROM sessions WHERE id=?', digest(raw)).length)
-      return res.sendStatus(401)
+    if (!raw) return res.sendStatus(401)
     req.sid = digest(raw)
+    req.user = rows(
+      'SELECT accounts.* FROM accounts JOIN sessions ON accounts.id=sessions.owner WHERE sessions.id=?',
+      req.sid,
+    )[0]
+    if (!req.user) return res.sendStatus(401)
     renew(res, raw)
-    if (get('first') === '1' && !['/password', '/logout', '/state'].includes(req.path))
+    if (req.user.first && !['/password', '/logout', '/state'].includes(req.path))
       return res.sendStatus(403)
     next()
   })
@@ -77,7 +86,7 @@ export function createApp(store, push, origin) {
     } catch {
       return res.sendStatus(400)
     }
-    const hash = get('password')
+    const hash = req.user.password
     if (
       typeof current !== 'string' ||
       typeof password !== 'string' ||
@@ -88,21 +97,23 @@ export function createApp(store, push, origin) {
     )
       return res.sendStatus(400)
     const updated = await encode(password)
-    if (hash !== get('password')) return res.sendStatus(409)
-    if (get('first') === '1') seed(day)
+    if (hash !== account(req.user.username)?.password) return res.sendStatus(409)
+    if (req.user.first) seed(req.user.id, day)
     transaction(() => {
-      set('password', updated)
-      set('first', '0')
-      run('DELETE FROM sessions WHERE id<>?', req.sid)
+      run('UPDATE accounts SET password=?,first=0 WHERE id=?', updated, req.user.id)
+      run('DELETE FROM sessions WHERE owner=? AND id<>?', req.user.id, req.sid)
     })
     res.json({ ok: true })
   })
   app.get('/api/state', (req, res) => {
-    if (get('first') === '1') return res.json({ first: true })
+    const { username, admin, id } = req.user
+    if (req.user.first) return res.json({ first: true, username })
     res.json({
-      tasks: tasks(),
-      pair: [Number(get('shower')), Number(get('shave'))],
-      done: rows('SELECT * FROM done'),
+      username,
+      admin: !!admin,
+      tasks: tasks(id),
+      pair: admin ? [Number(get('shower')), Number(get('shave'))] : [],
+      done: rows('SELECT * FROM done WHERE task IN (SELECT id FROM tasks WHERE owner=?)', id),
       key: keys.publicKey,
       devices: rows('SELECT endpoint,zone FROM devices WHERE session=?', req.sid),
     })
@@ -111,34 +122,34 @@ export function createApp(store, push, origin) {
     const task = cleanTask(req.body)
     if (!task) return res.sendStatus(400)
     let { id } = req.body
-    if (id === undefined) id = add(task)
+    if (id === undefined) id = add(req.user.id, task)
     else {
-      const prev = tasks().find((t) => t.id === id)
+      const prev = tasks(req.user.id).find((t) => t.id === id)
       if (!prev) return res.sendStatus(404)
       transaction(() => {
-        run('UPDATE tasks SET content=? WHERE id=?', JSON.stringify(task), id)
+        updateTask(prev, task)
         if (req.body.syncShave && id === Number(get('shower'))) {
-          const shave = tasks().find((t) => t.id === Number(get('shave')))
+          const shave = tasks(req.user.id).find((t) => t.id === Number(get('shave')))
           if (shave) {
             const { start, kind, every, days, nth } = task
             const next = cleanTask({ ...shave, start, kind, every, days, nth })
-            run('UPDATE tasks SET content=? WHERE id=?', JSON.stringify(next), shave.id)
+            updateTask(shave, next)
           }
         }
       })
-      if (prev.time !== task.time) run('DELETE FROM deliveries WHERE task=?', id)
     }
     res.json({ id })
   })
   app.post('/api/delete', (req, res) => {
-    run('DELETE FROM tasks WHERE id=?', req.body.id)
+    if (!run('DELETE FROM tasks WHERE owner=? AND id=?', req.user.id, req.body.id).changes)
+      return res.sendStatus(404)
     res.json({ ok: true })
   })
   app.post('/api/done', (req, res) => {
     const { id, day, done } = req.body
-    const task = tasks().find((t) => t.id === id)
-    if (!task || !validDay(day) || !occurs(task, day) || typeof done !== 'boolean')
-      return res.sendStatus(400)
+    const task = tasks(req.user.id).find((t) => t.id === id)
+    const item = task && validDay(day) && occurrence(task, day)
+    if (!item || item.skipped || typeof done !== 'boolean') return res.sendStatus(400)
     run(
       done ? 'INSERT OR IGNORE INTO done VALUES (?,?)' : 'DELETE FROM done WHERE task=? AND day=?',
       id,
