@@ -37,7 +37,7 @@ try {
   await click('Takvim')
   await click('Sonraki ay')
   await click('Önceki ay')
-  await click('Bugün')
+  await p.locator('nav [aria-label=Bugün]').click()
   await click('İş ekle')
   await p.fill('[aria-label="İş adı"]','Kediyi besle')
   await click('Simge seç')
