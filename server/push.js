@@ -1,5 +1,5 @@
 import { sendNotification } from 'web-push'
-import { localTime, minutes, occurrence, shift } from '../schedule.js'
+import { localTime, minutes, occurrence, dateOf } from '../schedule.js'
 
 export function validSubscription(sub) {
   try {
@@ -48,33 +48,57 @@ export function notifier(store, subject, send = sendNotification) {
 
   async function tick(now = new Date()) {
     const devices = rows(
-      'SELECT devices.*,sessions.owner FROM devices JOIN sessions ON devices.session=sessions.id',
+      `SELECT devices.*,sessions.owner,accounts.stop_at_midnight FROM devices
+       JOIN sessions ON devices.session=sessions.id JOIN accounts ON sessions.owner=accounts.id`,
     )
     if (!devices.length) return
     const lists = new Map()
     const elapsedMinute = Math.floor(now.getTime() / 60000)
     const jobs = []
-    run('DELETE FROM deliveries WHERE day < ?', shift(now.toISOString().slice(0, 10), -2))
     for (const device of devices) {
       const { endpoint, zone, owner } = device
       if (!lists.has(owner)) lists.set(owner, tasks(owner))
-      const { day, minute } = localTime(zone, now)
+      const { day: today, minute } = localTime(zone, now)
+      const stop = !!device.stop_at_midnight
+      if (stop) run('DELETE FROM deliveries WHERE endpoint=? AND day<?', endpoint, today)
       for (const base of lists.get(owner)) {
-        const task = occurrence(base, day)
-        if (!task || task.skipped) continue
-        const { notify, id, time, repeat, title } = task
-        if (!notify || minute < minutes(time)) continue
+        const { id } = base
+        const current = occurrence(base, today)
+        const due = current && minute >= minutes(current.time)
+        // A new scheduled slot replaces the previous reminder, including on muted or skipped dates.
+        const last = rows(
+          'SELECT day,minute FROM deliveries WHERE endpoint=? AND task=? AND day<=? ORDER BY day DESC LIMIT 1',
+          endpoint,
+          id,
+          today,
+        )[0]
+        const prior = last && last.day < today
+        if (prior && due) {
+          run('DELETE FROM deliveries WHERE endpoint=? AND task=? AND day<?', endpoint, id, today)
+        }
+        if (!due && (stop || !prior)) continue
+        const day = due ? today : last.day
+        const task = due ? current : occurrence(base, day)
+        const repeated = last?.day === day
+        if (!task?.notify || task.skipped || (repeated && !task.repeat)) continue
+        const { time, repeat, title } = task
+        if (repeated && elapsedMinute - last.minute < repeat) continue
         const key = [endpoint, id, day]
         if (
           pending.has(JSON.stringify(key)) ||
           rows('SELECT 1 FROM done WHERE task=? AND day=?', id, day).length
         )
           continue
-        const last = rows(
-          'SELECT minute FROM deliveries WHERE endpoint=? AND task=? AND day=?',
-          ...key,
-        )[0]
-        if (last && (!repeat || elapsedMinute - last.minute < repeat)) continue
+        const when =
+          day === today
+            ? time
+            : dateOf(day).toLocaleDateString('tr-TR', {
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+              }) +
+              ' ' +
+              time
         const tag = 'task-' + id + '-' + day
         pending.add(JSON.stringify(key))
         jobs.push(
@@ -82,12 +106,12 @@ export function notifier(store, subject, send = sendNotification) {
             device,
             {
               title,
-              body: last ? 'Henüz tamamlanmadı • ' + time : 'Vakti geldi • ' + time,
+              body: (repeated ? 'Henüz tamamlanmadı • ' : 'Vakti geldi • ') + when,
               day,
               id,
               tag,
             },
-            Math.min(900, (1440 - minute) * 60),
+            stop ? Math.min(900, (1440 - minute) * 60) : 900,
           )
             .then((ok) => {
               if (!ok) return
