@@ -54,6 +54,11 @@ export async function openStore(path, initialPassword) {
       throw error
     }
   }
+  if (!rows('PRAGMA table_info(accounts)').some((col) => col.name === 'stop_at_midnight')) {
+    db.exec(
+      'ALTER TABLE accounts ADD COLUMN stop_at_midnight INTEGER NOT NULL DEFAULT 1 CHECK(stop_at_midnight IN (0,1))',
+    )
+  }
   const account = (name) => rows('SELECT * FROM accounts WHERE username=?', name)[0]
   if (!account('ozan')) {
     const legacy = get('password')
