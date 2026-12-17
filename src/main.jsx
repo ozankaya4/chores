@@ -213,6 +213,8 @@ function App() {
             <Settings
               username={data.username}
               admin={data.admin}
+              stopAtMidnight={data.stopAtMidnight}
+              refresh={refresh}
               open={open}
               logout={async () => {
                 try {

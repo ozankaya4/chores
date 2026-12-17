@@ -848,3 +848,14 @@ form small {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+.midnight {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.midnight input {
+  flex-shrink: 0;
+}
+.midnight small {
+  margin-top: 7px;
+  line-height: 1.45;
+}

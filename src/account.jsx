@@ -158,7 +158,21 @@ export function Auth({ mode, refresh, close, username, initial = '' }) {
   )
 }
 
-export function Settings({ open, logout, username, admin }) {
+export function Settings({ open, logout, username, admin, stopAtMidnight, refresh }) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  async function changeCutoff(event) {
+    setSaving(true)
+    setError('')
+    try {
+      await api('preferences', { stopAtMidnight: event.target.checked })
+      await refresh()
+    } catch {
+      setError('Ayar güncellenemedi. Bağlantını kontrol et.')
+    } finally {
+      setSaving(false)
+    }
+  }
   return (
     <div className="stack">
       <div className="userRow">
@@ -177,6 +191,24 @@ export function Settings({ open, logout, username, admin }) {
         Bildirimler
         <IconChevronRight />
       </button>
+      <div className="midnight">
+        <label className="switch">
+          Gece yarısında bildirimleri durdur
+          <input
+            type="checkbox"
+            checked={stopAtMidnight}
+            disabled={saving}
+            onChange={changeCutoff}
+            aria-describedby="midnight-info"
+          />
+        </label>
+        <small id="midnight-info" role="status">
+          {stopAtMidnight
+            ? 'Tekrarlar her cihazda yerel saatle 00.00’da durur.'
+            : 'İşi tamamlayana veya bir sonraki zamanı gelene kadar hatırlatmalar sürer.'}
+        </small>
+        {error && <p role="alert">{error}</p>}
+      </div>
       <button className="menu" onClick={() => open('install')}>
         <IconDeviceMobile />
         Ana ekrana ekle
