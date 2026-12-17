@@ -16,13 +16,13 @@ const subscription = {
 }
 async function setup() {
   const store = await openStore(':memory:', token())
-  store.run("INSERT INTO sessions VALUES ('test')")
+  store.run("INSERT INTO sessions(id,owner) VALUES ('test',1)")
   store.run(
     "INSERT INTO devices VALUES (?, 'test', 'Europe/Istanbul', ?)",
     endpoint,
     JSON.stringify(subscription),
   )
-  const id = store.add(defaults('2026-12-17')[0])
+  const id = store.add(1, defaults('2026-12-17')[0])
   return { store, id }
 }
 test('subscription endpoints are restricted to browser push services', () => {

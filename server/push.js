@@ -1,5 +1,5 @@
 import { sendNotification } from 'web-push'
-import { localTime, minutes, occurs, shift } from '../schedule.js'
+import { localTime, minutes, occurrence, shift } from '../schedule.js'
 
 export function validSubscription(sub) {
   try {
@@ -47,18 +47,23 @@ export function notifier(store, subject, send = sendNotification) {
   }
 
   async function tick(now = new Date()) {
-    const devices = rows('SELECT * FROM devices')
+    const devices = rows(
+      'SELECT devices.*,sessions.owner FROM devices JOIN sessions ON devices.session=sessions.id',
+    )
     if (!devices.length) return
-    const list = tasks()
+    const lists = new Map()
     const elapsedMinute = Math.floor(now.getTime() / 60000)
     const jobs = []
     run('DELETE FROM deliveries WHERE day < ?', shift(now.toISOString().slice(0, 10), -2))
     for (const device of devices) {
-      const { endpoint, zone } = device
+      const { endpoint, zone, owner } = device
+      if (!lists.has(owner)) lists.set(owner, tasks(owner))
       const { day, minute } = localTime(zone, now)
-      for (const task of list) {
+      for (const base of lists.get(owner)) {
+        const task = occurrence(base, day)
+        if (!task || task.skipped) continue
         const { notify, id, time, repeat, title } = task
-        if (!notify || minute < minutes(time) || !occurs(task, day)) continue
+        if (!notify || minute < minutes(time)) continue
         const key = [endpoint, id, day]
         if (
           pending.has(JSON.stringify(key)) ||
@@ -85,19 +90,19 @@ export function notifier(store, subject, send = sendNotification) {
             Math.min(900, (1440 - minute) * 60),
           )
             .then((ok) => {
-              if (ok)
-                run(
-                  `INSERT OR REPLACE INTO deliveries
-            SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND content=?)
-            AND EXISTS(SELECT 1 FROM devices WHERE endpoint=?)`,
-                  ...key,
-                  elapsedMinute,
-                  id,
-                  JSON.stringify(
-                    Object.fromEntries(Object.entries(task).filter(([name]) => name !== 'id')),
-                  ),
-                  endpoint,
-                )
+              if (!ok) return
+              // An edit, logout or reassignment during delivery must not suppress a new reminder.
+              const current = tasks(owner).find((t) => t.id === id)
+              const latest = current && occurrence(current, day)
+              if (!latest?.notify || latest.skipped || latest.time !== time) return
+              run(
+                `INSERT OR REPLACE INTO deliveries SELECT ?,?,?,?
+                WHERE EXISTS(SELECT 1 FROM devices WHERE endpoint=? AND session=?)`,
+                ...key,
+                elapsedMinute,
+                endpoint,
+                device.session,
+              )
             })
             .finally(() => pending.delete(JSON.stringify(key))),
         )
