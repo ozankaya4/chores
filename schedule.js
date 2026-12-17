@@ -76,3 +76,20 @@ export function cleanTask(input) {
     return null
   return { title: title.trim(), icon, time, start, kind, every, days, nth, repeat, notify }
 }
+
+// Only the fields changed for this date take precedence over the recurring rule.
+export function occurrence(task, day) {
+  if (!occurs(task, day)) return null
+  const change = task.overrides?.[day]
+  return change ? { ...task, ...change } : task
+}
+
+export function dayChanges(task, values) {
+  const { time, notify, repeat } = values ?? {}
+  if (!cleanTask({ ...task, time, notify, repeat })) return null
+  const change = {}
+  if (time !== task.time) change.time = time
+  if (notify !== task.notify) change.notify = notify
+  if (repeat !== task.repeat) change.repeat = repeat
+  return change
+}
