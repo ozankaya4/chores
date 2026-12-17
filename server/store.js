@@ -22,8 +22,12 @@ export async function openStore(path, initialPassword) {
     PRAGMA journal_mode=WAL;
     PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY);
-    CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS accounts (
+      id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL, first INTEGER NOT NULL DEFAULT 1,
+      admin INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, owner INTEGER NOT NULL REFERENCES accounts);
+    CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL, owner INTEGER NOT NULL REFERENCES accounts);
     CREATE TABLE IF NOT EXISTS done (
       task INTEGER REFERENCES tasks ON DELETE CASCADE, day TEXT, PRIMARY KEY(task,day));
     CREATE TABLE IF NOT EXISTS overrides (
@@ -50,31 +54,51 @@ export async function openStore(path, initialPassword) {
       throw error
     }
   }
-  if (!get('password')) {
-    if (!initialPassword || initialPassword.length < 12)
+  const account = (name) => rows('SELECT * FROM accounts WHERE username=?', name)[0]
+  if (!account('ozan')) {
+    const legacy = get('password')
+    if (!legacy && (!initialPassword || initialPassword.length < 12))
       throw Error('Set a strong INITIAL_PASSWORD for first start')
-    const hash = await encode(initialPassword)
+    const hash = legacy || (await encode(initialPassword))
     transaction(() => {
-      set('password', hash)
-      set('first', '1')
-      set('vapid', JSON.stringify(generateVAPIDKeys()))
+      run(
+        "INSERT INTO accounts(id,username,password,first,admin) VALUES (1,'ozan',?,?,1)",
+        hash,
+        legacy ? Number(get('first')) : 1,
+      )
+      if (legacy) {
+        for (const table of ['sessions', 'tasks']) {
+          db.exec(`ALTER TABLE ${table} ADD COLUMN owner INTEGER REFERENCES accounts;
+                   UPDATE ${table} SET owner=1;`)
+        }
+        run("DELETE FROM settings WHERE key IN ('password','first')")
+      } else set('vapid', JSON.stringify(generateVAPIDKeys()))
     })
   }
-  const add = (task) =>
-    run('INSERT INTO tasks(content) VALUES (?)', JSON.stringify(task)).lastInsertRowid
-  function seed(day) {
-    if (!get('seeded'))
+  db.exec(
+    'CREATE INDEX IF NOT EXISTS tasks_owner ON tasks(owner); CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner)',
+  )
+  const add = (owner, task) =>
+    run('INSERT INTO tasks(owner,content) VALUES (?,?)', owner, JSON.stringify(task)).lastInsertRowid
+  function seed(owner, day) {
+    if (owner === 1 && !get('seeded'))
       transaction(() => {
-        const ids = defaults(day).map(add)
+        const ids = defaults(day).map((task) => add(owner, task))
         set('shower', String(ids[1]))
         set('shave', String(ids[2]))
         set('seeded', '1')
       })
   }
-  function tasks() {
-    const list = rows('SELECT * FROM tasks').map(({ id, content }) => ({ id, ...JSON.parse(content) }))
+  function tasks(owner) {
+    const list = rows('SELECT id,content FROM tasks WHERE owner=?', owner).map(({ id, content }) => ({
+      id,
+      ...JSON.parse(content),
+    }))
     const byId = new Map(list.map((t) => [t.id, t]))
-    for (const { task, day, content } of rows('SELECT * FROM overrides')) {
+    for (const { task, day, content } of rows(
+      'SELECT * FROM overrides WHERE task IN (SELECT id FROM tasks WHERE owner=?)',
+      owner,
+    )) {
       const item = byId.get(task)
       item.overrides ??= {}
       item.overrides[day] = JSON.parse(content)
@@ -116,7 +140,7 @@ export async function openStore(path, initialPassword) {
     rows,
     run,
     get,
-    set,
+    account,
     transaction,
     add,
     seed,
