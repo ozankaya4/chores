@@ -134,6 +134,18 @@ export function createApp(store, push, origin) {
       return res.sendStatus(409)
     res.status(201).json({ username, password })
   })
+  app.post('/api/admin/reissue', async (req, res) => {
+    const username = usernameOf(req.body.username)
+    const password = token().slice(0, 18)
+    const hash = await encode(password)
+    const user = account(username)
+    if (!user?.first || user.admin) return res.sendStatus(409)
+    transaction(() => {
+      run('UPDATE accounts SET password=? WHERE id=?', hash, user.id)
+      run('DELETE FROM sessions WHERE owner=?', user.id)
+    })
+    res.json({ username, password })
+  })
   app.post('/api/task', (req, res) => {
     const task = cleanTask(req.body)
     if (!task) return res.sendStatus(400)

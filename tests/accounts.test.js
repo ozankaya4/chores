@@ -67,17 +67,24 @@ test('only admin can create accounts and every task action is scoped to its owne
   await create('ozan', 409)
   const credentials = await create('Ada', 201)
   await create('ADA', 409)
-  const guest = await request('', 'login', credentials)
+  const prior = await request('', 'login', credentials)
+  const renewed = await request(admin, 'admin/reissue', { username: 'ada' })
+  await request(prior, 'state', null, 401)
+  await request('', 'login', credentials, 401)
+  const guest = await request('', 'login', renewed)
   assert.equal((await request(guest, 'state')).first, true)
   await request(guest, 'task', base, 403)
   await request(guest, 'password', {
-    current: credentials.password,
+    current: renewed.password,
     password: token(),
     zone: 'Europe/London',
   })
   await request('', 'login', credentials, 401)
   assert.equal((await request(admin, 'state')).admin, true)
   assert.equal((await request(guest, 'state')).admin, false)
+  await request(guest, 'admin/reissue', { username: 'ozan' }, 403)
+  await request(admin, 'admin/reissue', { username: 'ada' }, 409)
+  await request(admin, 'admin/reissue', { username: 'ozan' }, 409)
   await request(guest, 'admin/users', null, 403)
   await request(guest, 'admin/users', { username: 'eve' }, 403)
   assert.deepEqual(await request(admin, 'admin/users'), [{ username: 'ada', first: 0 }])

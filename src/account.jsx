@@ -259,6 +259,19 @@ export function Users() {
       .then(list)
       .catch((e) => warn(e.message))
   }, [created])
+  async function reissue(username) {
+    if (!window.confirm(username + ' için eski geçici şifre iptal edilip yenisi oluşturulsun mu?'))
+      return
+    wait(true)
+    warn('')
+    try {
+      show({ ...(await api('admin/reissue', { username })), renewed: true })
+    } catch (e) {
+      warn(e.message)
+    } finally {
+      wait(false)
+    }
+  }
   async function create(e) {
     e.preventDefault()
     const username = new FormData(e.target).get('username')
@@ -291,7 +304,7 @@ export function Users() {
       <div className="stack">
         <strong className="status">
           <IconCheck />
-          Hesap açıldı
+          {created.renewed ? 'Geçici şifre yenilendi' : 'Hesap açıldı'}
         </strong>
         <div className="credentials">
           <small>Kullanıcı adı</small>
@@ -353,8 +366,15 @@ export function Users() {
       </form>
       {users.map((user) => (
         <div className="userRow" key={user.username}>
-          <strong>{user.username}</strong>
-          <small>{user.first ? 'İlk giriş bekleniyor' : 'Aktif'}</small>
+          <div>
+            <strong>{user.username}</strong>
+            <small>{user.first ? 'İlk giriş bekleniyor' : 'Aktif'}</small>
+          </div>
+          {!!user.first && (
+            <button disabled={busy} className="link" onClick={() => reissue(user.username)}>
+              Geçici şifreyi yenile
+            </button>
+          )}
         </div>
       ))}
     </div>
