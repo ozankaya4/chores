@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+.env*
+*.sqlite*
+*.pem
+.DS_Store
+test-results/
