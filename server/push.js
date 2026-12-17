@@ -34,6 +34,7 @@ export function notifier(store, subject, send=sendNotification) {
     const devices=rows('SELECT * FROM devices')
     if (!devices.length) return
     const list=tasks()
+    const elapsedMinute=Math.floor(now.getTime()/60000)
     const jobs=[]
     run('DELETE FROM deliveries WHERE day < ?',shift(now.toISOString().slice(0,10),-2))
     for (const device of devices) {
@@ -45,14 +46,14 @@ export function notifier(store, subject, send=sendNotification) {
         const key=[endpoint,id,day]
         if (pending.has(JSON.stringify(key)) || rows('SELECT 1 FROM done WHERE task=? AND day=?',id,day).length) continue
         const last=rows('SELECT minute FROM deliveries WHERE endpoint=? AND task=? AND day=?',...key)[0]
-        if (last && (!repeat || minute-last.minute<repeat)) continue
+        if (last && (!repeat || elapsedMinute-last.minute<repeat)) continue
         const tag='task-'+id+'-'+day
         pending.add(JSON.stringify(key))
         jobs.push(deliver(device,{title,body:last?'Henüz tamamlanmadı • '+time:'Vakti geldi • '+time,day,id,tag},
           Math.min(900,(1440-minute)*60)).then(ok=>{
           if (ok) run(`INSERT OR REPLACE INTO deliveries
             SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND content=?)
-            AND EXISTS(SELECT 1 FROM devices WHERE endpoint=?)`,...key,minute,id,
+            AND EXISTS(SELECT 1 FROM devices WHERE endpoint=?)`,...key,elapsedMinute,id,
             JSON.stringify(Object.fromEntries(Object.entries(task).filter(([name])=>name!=='id'))),endpoint)
         }).finally(()=>pending.delete(JSON.stringify(key))))
       }
