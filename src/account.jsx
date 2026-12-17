@@ -1,0 +1,95 @@
+import React,{useState} from 'react'
+import {IconArrowRight,IconEye,IconEyeOff,IconLogout,IconBell,IconBellOff,IconLock,IconX,IconDeviceMobile,IconChevronRight,IconCheck} from '@tabler/icons-react'
+import {api,zone,iosBrowser,installed,supported,subscribe} from './client'
+
+export const Brand=()=> <div className="brand"><img src="/icon.svg" alt="" width="36" height="36"/>Chores</div>
+export function Sheet({title,close,children}) {
+  const ref=React.useRef()
+  React.useEffect(()=>{
+    const dialog=ref.current
+    dialog.showModal()
+    return ()=>dialog.close()
+  },[])
+  return <dialog ref={ref} aria-label={title} onCancel={close} onClick={e=>{if(e.target===ref.current) close()}}>
+    <section><header><h2>{title}</h2><button className="round" aria-label="Kapat" onClick={close}><IconX size={21}/></button></header>
+    {children}</section>
+  </dialog>
+}
+function Password({label,name,create=false}) {
+  const [show,set]=useState(false)
+  return <label>{label}<span className="password">
+    <input name={name} autoComplete={create?'new-password':'current-password'} minLength={create?10:1} maxLength={256} required type={show?'text':'password'} placeholder={create?'En az 10 karakter':'Şifren'}/>
+    <button type="button" aria-label={show?'Şifreyi gizle':'Şifreyi göster'} onClick={()=>set(!show)}>{show?<IconEyeOff/>:<IconEye/>}</button>
+  </span></label>
+}
+export function Auth({mode,refresh,close,initial=''}) {
+  const [error,set]=useState('')
+  const [busy,working]=useState(false)
+  const login=mode==='login'
+  async function submit(event) {
+    event.preventDefault()
+    const data=Object.fromEntries(new FormData(event.target))
+    if (!login && data.password!==data.confirm) return set('Şifreler eşleşmiyor.')
+    working(true)
+    try {
+      await api(login?'login':'password',{...data,current:initial||data.current,zone:zone()})
+      await refresh(login?data.password:'')
+      close?.()
+    } catch(e) {set(e.message)} finally {working(false)}
+  }
+  const form=<form onSubmit={submit}>
+    {login?<label>Kullanıcı adı<input name="username" autoCapitalize="none" autoComplete="username" required placeholder="Kullanıcı adın"/></label>:
+      <><input type="hidden" name="username" autoComplete="username" value="ozan"/>
+      {!initial&&<Password name="current" label="Mevcut şifre"/>}</>}
+    <Password label={login?'Şifre':'Yeni şifre'} name="password" create={!login}/>
+    {!login&&<Password name="confirm" label="Yeni şifre tekrar" create/>}
+    {error&&<p role="alert">{error}</p>}
+    <button disabled={busy} className="primary">{login?'Giriş yap':'Şifreyi kaydet'}<IconArrowRight size={20}/></button>
+  </form>
+  if(mode==='change') return form
+  return <div className="gate"><div className="login">
+    <div className="banner"><Brand/></div>
+    <div className="inner"><h1>{login?'Hoş geldin':'Yeni şifreni belirle'}</h1>{form}</div>
+  </div></div>
+}
+
+export function Settings({open,logout}) {
+  return <div className="stack">
+    <button className="menu" onClick={()=>open('push')}><IconBell/>Bildirimler<IconChevronRight/></button>
+    <button className="menu" onClick={()=>open('install')}><IconDeviceMobile/>Ana ekrana ekle<IconChevronRight/></button>
+    <button className="menu" onClick={()=>open('change')}><IconLock/>Şifre değiştir<IconChevronRight/></button>
+    <button className="menu danger" onClick={logout}><IconLogout/>Çıkış yap</button>
+  </div>
+}
+export function Install() {
+  return installed()?<p>Chores ana ekranından çalışıyor.</p>:
+    <p>{iosBrowser?'Safari’de Paylaş → Ana Ekrana Ekle → Ekle.':'Chrome menüsünden “Ana ekrana ekle” veya “Uygulamayı yükle” seçeneğine dokun.'} Sonra Chores’u ana ekranından aç.</p>
+}
+export function PushPanel({device,data,refresh}) {
+  const [busy,set]=useState(false)
+  const [message,say]=useState('')
+  async function act(action) {
+    set(true)
+    say('')
+    try {
+      if (action==='on') await subscribe(data.key)
+      else {
+        await api(action,{endpoint:device.endpoint})
+        if(action==='unsubscribe') await device.unsubscribe()
+        else say('Deneme bildirimi gönderildi.')
+      }
+      await refresh()
+    } catch(e) {say(e.message)} finally {set(false)}
+  }
+  if (iosBrowser&&!installed()) return <Install/>
+  if (!supported) return <p>Bu tarayıcı bildirimleri desteklemiyor. Güncel Safari veya Chrome ile dene.</p>
+  if (Notification.permission==='denied') return <p>Bu cihazda bildirim izni kapalı. Ayarlardan Chores için bildirimlere izin ver.</p>
+  return <div className="stack">
+    {device?<><strong className="status"><IconCheck/>Bu cihazda açık</strong>
+      <p>{zone()} · Saat dilimi uygulama açıldığında güncellenir.</p>
+      <button className="primary" disabled={busy} onClick={()=>act('test')}>Deneme bildirimi gönder</button>
+      <button className="quiet" disabled={busy} onClick={()=>act('unsubscribe')}><IconBellOff/>Bildirimleri kapat</button></>:
+      <><p>İşlerin zamanı geldiğinde bu cihazda hatırlat.</p><button className="primary" disabled={busy} onClick={()=>act('on')}><IconBell/>Bildirimleri aç</button></>}
+    {message&&<p role="status">{message}</p>}
+  </div>
+}
