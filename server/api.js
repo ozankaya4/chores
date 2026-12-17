@@ -118,6 +118,22 @@ export function createApp(store, push, origin) {
       devices: rows('SELECT endpoint,zone FROM devices WHERE session=?', req.sid),
     })
   })
+  app.use('/api/admin', (req, res, next) => {
+    if (!req.user.admin) return res.sendStatus(403)
+    next()
+  })
+  app.get('/api/admin/users', (req, res) => {
+    res.json(rows('SELECT username,first FROM accounts WHERE admin=0 ORDER BY username'))
+  })
+  app.post('/api/admin/users', async (req, res) => {
+    const username = usernameOf(req.body.username)
+    if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(username)) return res.sendStatus(400)
+    const password = token().slice(0, 18)
+    const hash = await encode(password)
+    if (!run('INSERT OR IGNORE INTO accounts(username,password) VALUES (?,?)', username, hash).changes)
+      return res.sendStatus(409)
+    res.status(201).json({ username, password })
+  })
   app.post('/api/task', (req, res) => {
     const task = cleanTask(req.body)
     if (!task) return res.sendStatus(400)
