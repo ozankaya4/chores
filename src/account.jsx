@@ -4,6 +4,9 @@ import {
   IconEye,
   IconEyeOff,
   IconLogout,
+  IconUsers,
+  IconCopy,
+  IconUserPlus,
   IconBell,
   IconBellOff,
   IconLock,
@@ -74,7 +77,7 @@ function Password({ label, name, create = false }) {
     </label>
   )
 }
-export function Auth({ mode, refresh, close, initial = '' }) {
+export function Auth({ mode, refresh, close, username, initial = '' }) {
   const [error, set] = useState('')
   const [busy, working] = useState(false)
   const login = mode === 'login'
@@ -112,7 +115,7 @@ export function Auth({ mode, refresh, close, initial = '' }) {
         </label>
       ) : (
         <>
-          <input type="hidden" name="username" autoComplete="username" value="ozan" />
+          <input type="hidden" name="username" autoComplete="username" value={username} />
           {!initial && <Password name="current" label="Mevcut şifre" />}
         </>
       )}
@@ -141,9 +144,20 @@ export function Auth({ mode, refresh, close, initial = '' }) {
   )
 }
 
-export function Settings({ open, logout }) {
+export function Settings({ open, logout, username, admin }) {
   return (
     <div className="stack">
+      <div className="userRow">
+        <strong>{username}</strong>
+        {admin && <small>Süper admin</small>}
+      </div>
+      {admin && (
+        <button className="menu" onClick={() => open('users')}>
+          <IconUsers />
+          Kullanıcılar
+          <IconChevronRight />
+        </button>
+      )}
       <button className="menu" onClick={() => open('push')}>
         <IconBell />
         Bildirimler
@@ -230,6 +244,119 @@ export function PushPanel({ device, data, refresh }) {
         </>
       )}
       {message && <p role="status">{message}</p>}
+    </div>
+  )
+}
+
+export function Users() {
+  const [users, list] = useState([])
+  const [created, show] = useState(null)
+  const [copied, copy] = useState(false)
+  const [error, warn] = useState('')
+  const [busy, wait] = useState(false)
+  React.useEffect(() => {
+    api('admin/users')
+      .then(list)
+      .catch((e) => warn(e.message))
+  }, [created])
+  async function create(e) {
+    e.preventDefault()
+    const username = new FormData(e.target).get('username')
+    warn('')
+    wait(true)
+    try {
+      show(await api('admin/users', { username }))
+    } catch (e) {
+      warn(e.message)
+    } finally {
+      wait(false)
+    }
+  }
+  async function copyLogin() {
+    try {
+      await navigator.clipboard.writeText(
+        [
+          location.origin,
+          'Kullanıcı adı: ' + created.username,
+          'Geçici şifre: ' + created.password,
+        ].join('\n'),
+      )
+      copy(true)
+    } catch {
+      warn('Bilgileri seçerek kopyalayabilirsin.')
+    }
+  }
+  if (created)
+    return (
+      <div className="stack">
+        <strong className="status">
+          <IconCheck />
+          Hesap açıldı
+        </strong>
+        <div className="credentials">
+          <small>Kullanıcı adı</small>
+          <strong>{created.username}</strong>
+          <small>Geçici şifre</small>
+          <code>{created.password}</code>
+        </div>
+        <p>Bu şifre yalnızca burada görünür. Kullanıcı ilk girişte kendi şifresini belirler.</p>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" onClick={copyLogin}>
+          {copied ? (
+            <>
+              <IconCheck />
+              Kopyalandı
+            </>
+          ) : (
+            <>
+              <IconCopy size={21} />
+              Giriş bilgilerini kopyala
+            </>
+          )}
+        </button>
+        <button
+          className="quiet"
+          onClick={() => {
+            show(null)
+            copy(false)
+            warn('')
+          }}
+        >
+          Listeye dön
+        </button>
+      </div>
+    )
+  return (
+    <div className="stack">
+      <form onSubmit={create}>
+        <label>
+          Kullanıcı adı
+          <input
+            name="username"
+            placeholder="Örn. deniz"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck="false"
+            required
+            minLength={3}
+            maxLength={32}
+            pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,31}"
+          />
+        </label>
+        <small>3–32 karakter · a–z, 0–9, nokta, tire veya alt çizgi</small>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>
+          <IconUserPlus size={21} />
+          Hesap aç
+        </button>
+      </form>
+      {users.map((user) => (
+        <div className="userRow" key={user.username}>
+          <strong>{user.username}</strong>
+          <small>{user.first ? 'İlk giriş bekleniyor' : 'Aktif'}</small>
+        </div>
+      ))}
     </div>
   )
 }

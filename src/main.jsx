@@ -5,12 +5,13 @@ import '@fontsource-variable/manrope'
 import './style.css'
 import { validDay } from '../schedule'
 import { api, today, worker, installed, iosBrowser, syncDevice } from './client'
-import { Auth, Brand, Sheet, Settings, PushPanel, Install } from './account'
+import { Auth, Brand, Sheet, Settings, PushPanel, Install, Users } from './account'
 import { Planner, Navigation } from './planner'
 import { Editor } from './editor'
 
 const titles = {
   settings: 'Ayarlar',
+  users: 'Kullanıcılar',
   change: 'Şifre değiştir',
   push: 'Bildirimler',
   install: 'Ana ekrana ekle',
@@ -168,6 +169,7 @@ function App() {
         key={data ? 'first' : 'login'}
         mode={data ? 'first' : 'login'}
         refresh={refresh}
+        username={data?.username}
         initial={initial.current}
       />
     )
@@ -209,6 +211,8 @@ function App() {
         <Sheet key={panel} title={titles[panel]} close={close}>
           {panel === 'settings' && (
             <Settings
+              username={data.username}
+              admin={data.admin}
               open={open}
               logout={async () => {
                 try {
@@ -224,6 +228,7 @@ function App() {
           )}
           {panel === 'change' && (
             <Auth
+              username={data.username}
               mode="change"
               refresh={refresh}
               close={() => {
@@ -232,6 +237,7 @@ function App() {
               }}
             />
           )}
+          {panel === 'users' && data.admin && <Users />}
           {panel === 'install' && <Install />}
           {panel === 'push' && <PushPanel {...{ device, data, refresh }} />}
           {['new', 'edit'].includes(panel) && (

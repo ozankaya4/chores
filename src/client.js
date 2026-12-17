@@ -14,6 +14,8 @@ export async function api(path, data) {
   )
   if (!result.ok) {
     if (result.status === 401 && path !== 'login') window.dispatchEvent(new Event('signed-out'))
+    if (path === 'admin/users' && result.status === 409) throw new Error('Bu kullanıcı adı alınmış.')
+    if (path === 'admin/users' && result.status === 400) throw new Error('Kullanıcı adını kontrol et.')
     const msg =
       result.status === 429
         ? 'Çok fazla deneme. 10 dakika sonra tekrar dene.'
