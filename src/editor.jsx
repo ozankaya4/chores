@@ -34,7 +34,7 @@ export function frequency(t) {
   )
 }
 export function Editor(props) {
-  const { task, day, dated, finish } = props
+  const { task, dated } = props
   const canChoose = dated && task && task.kind !== 'once'
   const [single, choose] = useState(!!canChoose)
   return (
@@ -49,12 +49,12 @@ export function Editor(props) {
           </button>
         </div>
       )}
-      {single ? <DayEditor task={task} day={day} finish={finish} /> : <RuleEditor {...props} />}
+      {single ? <DayEditor {...props} /> : <RuleEditor {...props} />}
     </>
   )
 }
 
-function DayEditor({ task, day, finish }) {
+function DayEditor({ task, day, finish, stopAtMidnight }) {
   const [t, set] = useState(() => occurrence(task, day))
   const [busy, wait] = useState(false)
   const [error, warn] = useState('')
@@ -101,7 +101,7 @@ function DayEditor({ task, day, finish }) {
       <small>
         Genel plan · {frequency(task)} · {task.time}
       </small>
-      <Reminder t={t} update={update} />
+      <Reminder t={t} update={update} stopAtMidnight={stopAtMidnight} />
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy}>
         <IconCheck size={20} />
@@ -123,7 +123,7 @@ function DayEditor({ task, day, finish }) {
   )
 }
 
-function RuleEditor({ task, day, finish, partner }) {
+function RuleEditor({ task, day, finish, partner, stopAtMidnight }) {
   const [t, set] = useState(
     task || {
       title: '',
@@ -313,7 +313,7 @@ function RuleEditor({ task, day, finish, partner }) {
           <input type="checkbox" checked={syncShave} onChange={(e) => sync(e.target.checked)} />
         </label>
       )}
-      <Reminder t={t} update={update} />
+      <Reminder t={t} update={update} stopAtMidnight={stopAtMidnight} />
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy || !t.title.trim()}>
         <IconCheck size={21} />
@@ -329,7 +329,7 @@ function RuleEditor({ task, day, finish, partner }) {
   )
 }
 
-function Reminder({ t, update }) {
+function Reminder({ t, update, stopAtMidnight }) {
   return (
     <>
       <label className="switch">
@@ -357,7 +357,12 @@ function Reminder({ t, update }) {
               dk
             </span>
           </label>
-          <small>0 = tek bildirim. Tekrarlar gece yarısında durur.</small>
+          <small>
+            0 = tek bildirim.{' '}
+            {stopAtMidnight
+              ? 'Tekrarlar gece yarısında durur.'
+              : 'Tekrarlar gece yarısından sonra da sürer.'}
+          </small>
         </>
       )}
     </>

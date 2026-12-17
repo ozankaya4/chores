@@ -244,6 +244,7 @@ function App() {
           {panel === 'push' && <PushPanel {...{ device, data, refresh }} />}
           {['new', 'edit'].includes(panel) && (
             <Editor
+              stopAtMidnight={data.stopAtMidnight}
               partner={
                 panel === 'edit' && task.id === data.pair[0]
                   ? data.tasks.find((t) => t.id === data.pair[1])
