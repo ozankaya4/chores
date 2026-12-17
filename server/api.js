@@ -161,6 +161,21 @@ export function createApp(store, push, origin) {
       return res.sendStatus(404)
     res.json({ ok: true })
   })
+  app.post('/api/occurrence', (req, res) => {
+    const { id, day, action } = req.body
+    const task = tasks(req.user.id).find((t) => t.id === id)
+    if (!task || task.kind === 'once' || !validDay(day) || !occurrence(task, day))
+      return res.sendStatus(400)
+    let change = { ...task.overrides?.[day] }
+    if (action === 'reset') change = {}
+    else if (action === 'skip') change.skipped = true
+    else if (action === 'restore') delete change.skipped
+    else if (action === 'save') change = dayChanges(task, req.body)
+    else return res.sendStatus(400)
+    if (!change) return res.sendStatus(400)
+    setOverride(task, day, change)
+    res.json({ ok: true })
+  })
   app.post('/api/done', (req, res) => {
     const { id, day, done } = req.body
     const task = tasks(req.user.id).find((t) => t.id === id)
