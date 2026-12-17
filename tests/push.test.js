@@ -123,3 +123,68 @@ test('rescheduling a one-shot alert clears only that date delivery', async () =>
   assert.equal(sent.length, 2)
   store.db.close()
 })
+
+test('midnight follows device time and preserves the original day, delay and tag after restart', async () => {
+  const { store, id } = await setup()
+  const sent = []
+  const tick = async (instant) =>
+    notifier(store, 'https://example.org', async (sub, body, options) => {
+      sent.push({ ...JSON.parse(body), ttl: options.TTL })
+    }).tick(new Date(instant))
+  store.setOverride(store.tasks(1)[0], '2026-12-17', { time: '23:57', repeat: 10 })
+  store.setOverride(store.tasks(1)[0], '2026-12-18', { time: '23:57', repeat: 10 })
+  await tick('2026-12-17T20:57:00Z')
+  assert.equal(sent[0].ttl, 180)
+  await tick('2026-12-17T21:07:00Z')
+  assert.equal(sent.length, 1)
+  await tick('2026-12-18T20:57:00Z')
+  store.run('UPDATE accounts SET stop_at_midnight=0 WHERE id=1')
+  await tick('2026-12-18T21:06:00Z')
+  assert.equal(sent.length, 2)
+  await tick('2026-12-18T21:07:00Z')
+  assert.equal(sent.length, 3)
+  assert.equal(sent[2].day, '2026-12-18')
+  assert.equal(sent[2].tag, sent[1].tag)
+  assert.match(sent[2].body, /18 .*23:57/)
+  store.run('INSERT INTO done VALUES (?,?)', id, sent[2].day)
+  await tick('2026-12-18T21:17:00Z')
+  assert.equal(sent.length, 3)
+  await tick('2026-12-19T19:30:00Z')
+  assert.equal(sent[3].day, '2026-12-19')
+  store.db.close()
+})
+
+test('the next scheduled time supersedes an overnight repeat and one-shot alerts never repeat', async () => {
+  const { store, id } = await setup()
+  store.run('UPDATE accounts SET stop_at_midnight=0 WHERE id=1')
+  const task = store.tasks(1)[0]
+  store.setOverride(task, '2026-12-18', { time: '00:45', repeat: 0 })
+  const sent = []
+  const push = notifier(store, 'https://example.org', async (sub, body) => sent.push(JSON.parse(body)))
+  for (const hm of ['19:30', '21:30', '21:45', '22:15']) {
+    await push.tick(new Date('2026-12-17T' + hm + ':00Z'))
+  }
+  assert.deepEqual(
+    sent.map((n) => n.day),
+    ['2026-12-17', '2026-12-17', '2026-12-18'],
+  )
+  assert.match(sent[2].body, /Vakti geldi/)
+  assert.equal(store.rows('SELECT day FROM deliveries WHERE task=?', id).length, 1)
+  store.db.close()
+})
+
+test('an infrequent job keeps repeating until the cutoff is restored', async () => {
+  const { store, id } = await setup()
+  store.run('UPDATE accounts SET stop_at_midnight=0 WHERE id=1')
+  const task = store.tasks(1)[0]
+  store.updateTask(task, { ...defaults('2026-12-17')[0], kind: 'once' })
+  const sent = []
+  const push = notifier(store, 'https://example.org', async (sub, body) => sent.push(JSON.parse(body)))
+  await push.tick(new Date('2026-12-17T19:30:00Z'))
+  await push.tick(new Date('2026-12-20T03:00:00Z'))
+  assert.equal(sent[1].day, '2026-12-17')
+  store.run('UPDATE accounts SET stop_at_midnight=1 WHERE id=1')
+  await push.tick(new Date('2026-12-20T03:30:00Z'))
+  assert.equal(sent.length, 2)
+  store.db.close()
+})
