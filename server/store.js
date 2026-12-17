@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { generateVAPIDKeys } from 'web-push'
+import { occurrence } from '../schedule.js'
 import { defaults } from './defaults.js'
 
 const derive = promisify(scrypt)
@@ -25,6 +26,9 @@ export async function openStore(path, initialPassword) {
     CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS done (
       task INTEGER REFERENCES tasks ON DELETE CASCADE, day TEXT, PRIMARY KEY(task,day));
+    CREATE TABLE IF NOT EXISTS overrides (
+      task INTEGER REFERENCES tasks ON DELETE CASCADE, day TEXT NOT NULL, content TEXT NOT NULL,
+      PRIMARY KEY(task, day));
     CREATE TABLE IF NOT EXISTS devices (
       endpoint TEXT PRIMARY KEY, session TEXT REFERENCES sessions ON DELETE CASCADE,
       zone TEXT NOT NULL, subscription TEXT NOT NULL);
@@ -67,7 +71,58 @@ export async function openStore(path, initialPassword) {
         set('seeded', '1')
       })
   }
-  const tasks = () =>
-    rows('SELECT * FROM tasks').map(({ id, content }) => ({ id, ...JSON.parse(content) }))
-  return { db, rows, run, get, set, transaction, add, seed, tasks, keys: JSON.parse(get('vapid')) }
+  function tasks() {
+    const list = rows('SELECT * FROM tasks').map(({ id, content }) => ({ id, ...JSON.parse(content) }))
+    const byId = new Map(list.map((t) => [t.id, t]))
+    for (const { task, day, content } of rows('SELECT * FROM overrides')) {
+      const item = byId.get(task)
+      item.overrides ??= {}
+      item.overrides[day] = JSON.parse(content)
+    }
+    return list
+  }
+
+  function setOverride(task, day, change) {
+    transaction(() => {
+      if (Object.keys(change).length) {
+        run('INSERT OR REPLACE INTO overrides VALUES (?,?,?)', task.id, day, JSON.stringify(change))
+      } else {
+        run('DELETE FROM overrides WHERE task=? AND day=?', task.id, day)
+      }
+      if (occurrence(task, day).time !== (change.time ?? task.time)) {
+        run('DELETE FROM deliveries WHERE task=? AND day=?', task.id, day)
+      }
+    })
+  }
+
+  function updateTask(prev, next) {
+    run('UPDATE tasks SET content=? WHERE id=?', JSON.stringify(next), prev.id)
+    if (prev.time !== next.time) {
+      // A date with an explicit time has not moved, even when the default time changes.
+      run(
+        `DELETE FROM deliveries WHERE task=? AND day NOT IN (
+        SELECT day FROM overrides WHERE task=? AND json_extract(content, '$.time') IS NOT NULL
+      )`,
+        prev.id,
+        prev.id,
+      )
+    }
+    for (const day of Object.keys(prev.overrides ?? {})) {
+      if (!occurrence(next, day)) run('DELETE FROM overrides WHERE task=? AND day=?', prev.id, day)
+    }
+  }
+  return {
+    db,
+    rows,
+    run,
+    get,
+    set,
+    transaction,
+    add,
+    seed,
+    tasks,
+    setOverride,
+    updateTask,
+    keys: JSON.parse(get('vapid')),
+  }
 }
