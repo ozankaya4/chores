@@ -29,6 +29,7 @@ function App() {
   const [page, tab] = useState('today')
   const [panel, open] = useState('')
   const [task, pick] = useState()
+  const [editDay, setEditDay] = useState()
   const [toast, flash] = useState('')
   const initial = useRef('')
   const version = useRef(0)
@@ -181,8 +182,18 @@ function App() {
       </header>
       <Planner
         {...{ page, data, day, now, select, mark, target }}
+        restore={async (t) => {
+          try {
+            await api('occurrence', { id: t.id, day, action: 'restore' })
+            await refresh()
+            notify('İş geri alındı')
+          } catch (e) {
+            notify(e.message)
+          }
+        }}
         edit={(t) => {
-          pick(t)
+          pick(data.tasks.find((base) => base.id === t.id))
+          setEditDay(day)
           open('edit')
         }}
       />
@@ -231,7 +242,8 @@ function App() {
                   : null
               }
               task={panel === 'edit' ? task : null}
-              day={page === 'list' ? now : day}
+              dated={page !== 'list' && panel === 'edit'}
+              day={panel === 'edit' ? editDay : page === 'list' ? now : day}
               finish={async (msg) => {
                 await refresh()
                 close()

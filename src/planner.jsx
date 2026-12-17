@@ -12,7 +12,7 @@ import {
   IconBellOff,
   IconSparkles,
 } from '@tabler/icons-react'
-import { dateOf, iso, monday, shift, weekday, occurs } from '../schedule'
+import { dateOf, iso, monday, shift, weekday, occurrence } from '../schedule'
 import { short, frequency } from './editor'
 import { Tile } from './icons'
 
@@ -51,12 +51,14 @@ export function Navigation({ page, go }) {
     </nav>
   )
 }
-export function Planner({ page, data, day, now, select, edit, mark, target }) {
+export function Planner({ page, data, day, now, select, edit, mark, target, restore }) {
   const all = page === 'list',
     calendar = page === 'calendar'
   const done = new Set(data.done.map((d) => d.day + ':' + d.task))
   const checked = (t, d = day) => done.has(d + ':' + t.id)
-  const on = (d) => data.tasks.filter((t) => occurs(t, d))
+  const forDate = (d) => data.tasks.map((t) => occurrence(t, d)).filter(Boolean)
+  const on = (d) => forDate(d).filter((t) => !t.skipped)
+  const skipped = all ? [] : forDate(day).filter((t) => t.skipped)
   const list = (all ? [...data.tasks] : on(day)).sort((a, b) => a.time.localeCompare(b.time))
   const count = list.filter((t) => checked(t)).length
   const first = changeMonth(day, 0)
@@ -147,7 +149,7 @@ export function Planner({ page, data, day, now, select, edit, mark, target }) {
                   <strong>{t.title}</strong>
                   <small>
                     {t.notify ? <IconClock size={15} /> : <IconBellOff size={15} />} {t.time}
-                    {all ? ' · ' + frequency(t) : ''}
+                    {all ? ' · ' + frequency(t) : t.overrides?.[day] ? ' · Bu güne özel' : ''}
                   </small>
                 </span>
               </button>
@@ -169,7 +171,18 @@ export function Planner({ page, data, day, now, select, edit, mark, target }) {
             </article>
           )
         })}
-        {!list.length && (
+        {skipped.map((t) => (
+          <div className="skipped" key={t.id}>
+            <span>
+              {t.title}
+              <small>Atlandı</small>
+            </span>
+            <button className="quiet" aria-label={t.title + ' geri al'} onClick={() => restore(t)}>
+              Geri al
+            </button>
+          </div>
+        ))}
+        {!list.length && !skipped.length && (
           <div className="empty">
             <IconSparkles />
             <p>{all ? 'İlk işini ekle' : 'Bugün için iş yok'}</p>
