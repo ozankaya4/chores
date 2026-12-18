@@ -11,6 +11,7 @@ import { Editor } from './editor'
 
 const titles = {
   settings: 'Ayarlar',
+  logout: 'Çıkış yap',
   users: 'Kullanıcılar',
   change: 'Şifre değiştir',
   push: 'Bildirimler',
@@ -29,6 +30,7 @@ function App() {
   const [device, setDevice] = useState()
   const [page, tab] = useState('today')
   const [panel, open] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
   const [task, pick] = useState()
   const [editDay, setEditDay] = useState()
   const [toast, flash] = useState('')
@@ -152,6 +154,20 @@ function App() {
     }
   }
   const close = () => open('')
+  async function confirmLogout() {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try {
+      await api('logout', {})
+      device?.unsubscribe().catch(() => {})
+      clear()
+    } catch {
+      close()
+      notify('Çıkış yapılamadı. Tekrar dene.')
+    } finally {
+      setLoggingOut(false)
+    }
+  }
   if (data === undefined)
     return (
       <div className="gate">
@@ -219,17 +235,18 @@ function App() {
               stopAtMidnight={data.stopAtMidnight}
               refresh={refresh}
               open={open}
-              logout={async () => {
-                try {
-                  await api('logout', {})
-                  device?.unsubscribe().catch(() => {})
-                  clear()
-                } catch {
-                  close()
-                  notify('Çıkış yapılamadı. Tekrar dene.')
-                }
-              }}
             />
+          )}
+          {panel === 'logout' && (
+            <div className="stack">
+              <p>Çıkış yapmak istediğine emin misin? Bu cihazdaki bildirimler de duracak.</p>
+              <button className="quiet danger" disabled={loggingOut} onClick={confirmLogout}>
+                {loggingOut ? 'Çıkış yapılıyor…' : 'Evet, çıkış yap'}
+              </button>
+              <button className="primary" disabled={loggingOut} onClick={() => open('settings')}>
+                Vazgeç
+              </button>
+            </div>
           )}
           {panel === 'change' && (
             <Auth

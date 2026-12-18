@@ -158,7 +158,7 @@ export function Auth({ mode, refresh, close, username, initial = '' }) {
   )
 }
 
-export function Settings({ open, logout, username, admin, stopAtMidnight, refresh }) {
+export function Settings({ open, username, admin, stopAtMidnight, refresh }) {
   const [pending, setPending] = useState(null)
   const checked = pending ?? stopAtMidnight
   const [error, setError] = useState('')
@@ -221,7 +221,7 @@ export function Settings({ open, logout, username, admin, stopAtMidnight, refres
         Şifre değiştir
         <IconChevronRight />
       </button>
-      <button className="menu danger" onClick={logout}>
+      <button className="menu danger" onClick={() => open('logout')}>
         <IconLogout />
         Çıkış yap
       </button>
